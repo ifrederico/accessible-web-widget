@@ -1376,6 +1376,7 @@ export const uiMethods = {
                 ...dataAttributeOptions
               };
             }
+            this.removeUnwantedCookie();
   
             const baseOptions = { ...this.options };
             // Language priority: the visitor's own pick in the language menu
