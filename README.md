@@ -57,6 +57,8 @@ Or self-host — just download `dist/accessible-web-widget.min.js` and serve it 
 
 Plus: 54 languages (including RTL Arabic, Hebrew, Persian, and Urdu), persistent settings, system preference detection (`prefers-reduced-motion`, `prefers-contrast`), screen-reader announcements for every toggle, keyboard accessible, and mobile friendly. The widget UI lives in a shadow root, so your site's CSS can't break it and its styles can't leak into your page.
 
+Stop Animations ends CSS animations and transitions (also on `::before`/`::after`, with their delays), turns smooth scrolling off, and pauses videos, animated GIFs, script animations started with `element.animate()` and SVG `<animate>` animations; switching it off resumes what it paused. A few kinds of motion it cannot stop: anything drawn on a `<canvas>` or moved by a `requestAnimationFrame` or timer loop, animated SVG, WebP or APNG pictures loaded as images, motion inside iframes, and script animations started later on an element already on the page.
+
 Platform wrappers for WordPress and Shopify live in [`platforms/`](platforms/).
 
 ## Configuration

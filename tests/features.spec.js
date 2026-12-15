@@ -328,6 +328,146 @@ test('stop animations pauses videos and freezes GIF images', async ({ page }) =>
     document.getElementById('test-motion-video').getAttribute('data-acc-motion-paused'))).toBe(null);
 });
 
+// Opens the menu once and clicks the Stop Animations tile.
+const toggleStopAnimations = async (page) => {
+  if (!(await page.locator('.acc-menu').isVisible())) {
+    await page.locator('.acc-toggle-btn').click();
+  }
+  await page.locator('.acc-btn[data-key="pause-motion"]').click();
+};
+
+test('stop animations ends ::before spinners and their delays', async ({ page }) => {
+  await page.goto('index.html');
+  await page.evaluate(() => {
+    const style = document.createElement('style');
+    style.textContent = `
+      @keyframes test-spin { to { transform: rotate(360deg); } }
+      #test-spinner::before {
+        content: ''; display: block; width: 20px; height: 20px;
+        animation: test-spin 1s linear 2s infinite;
+      }`;
+    document.head.appendChild(style);
+    const spinner = document.createElement('div');
+    spinner.id = 'test-spinner';
+    document.body.appendChild(spinner);
+  });
+  const before = () => page.evaluate(() => {
+    const style = getComputedStyle(document.getElementById('test-spinner'), '::before');
+    return [style.animationIterationCount, style.animationDuration, style.animationDelay];
+  });
+  expect(await before()).toEqual(['infinite', '1s', '2s']);
+
+  await toggleStopAnimations(page);
+  expect(await before()).toEqual(['1', '0.01s', '0s']);
+
+  await toggleStopAnimations(page);
+  expect(await before()).toEqual(['infinite', '1s', '2s']);
+});
+
+test('stop animations pauses Web Animations and resumes only those on off', async ({ page }) => {
+  await page.goto('index.html');
+  await page.evaluate(() => {
+    const make = (id) => {
+      const box = document.createElement('div');
+      box.id = id;
+      box.textContent = id;
+      document.body.appendChild(box);
+      return box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1000, iterations: Infinity });
+    };
+    window.testRunning = make('test-waapi');
+    window.testPagePaused = make('test-waapi-paused');
+    window.testPagePaused.pause();
+  });
+  const states = () => page.evaluate(() => [
+    window.testRunning.playState,
+    window.testPagePaused.playState,
+    window.testLater?.playState ?? null
+  ]);
+  expect(await states()).toEqual(['running', 'paused', null]);
+
+  await toggleStopAnimations(page);
+  expect(await states()).toEqual(['paused', 'paused', null]);
+
+  // Content added while the feature is on is paused through the observer.
+  await page.evaluate(() => {
+    const box = document.createElement('div');
+    box.textContent = 'later';
+    document.body.appendChild(box);
+    window.testLater = box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1000, iterations: Infinity });
+  });
+  await expect.poll(() => page.evaluate(() => window.testLater.playState)).toBe('paused');
+
+  await toggleStopAnimations(page);
+  // The animation the page paused itself stays paused.
+  expect(await states()).toEqual(['running', 'paused', 'running']);
+});
+
+test('stop animations pauses SVG SMIL animations', async ({ page }) => {
+  await page.goto('index.html');
+  await page.evaluate(() => {
+    const holder = document.createElement('div');
+    holder.innerHTML = `
+      <svg id="test-smil" width="40" height="40" viewBox="0 0 40 40">
+        <circle cx="20" cy="20" r="10">
+          <animate attributeName="r" values="5;15;5" dur="1s" repeatCount="indefinite"/>
+        </circle>
+      </svg>`;
+    document.body.appendChild(holder);
+  });
+  const paused = () => page.evaluate(() => document.getElementById('test-smil').animationsPaused());
+  expect(await paused()).toBe(false);
+
+  await toggleStopAnimations(page);
+  expect(await paused()).toBe(true);
+  const time = await page.evaluate(() => document.getElementById('test-smil').getCurrentTime());
+  await page.waitForTimeout(200);
+  expect(await page.evaluate(() => document.getElementById('test-smil').getCurrentTime())).toBe(time);
+
+  await toggleStopAnimations(page);
+  expect(await paused()).toBe(false);
+});
+
+test('stop animations makes smooth scrolling instant', async ({ page }) => {
+  await page.goto('index.html');
+  await page.evaluate(() => {
+    document.documentElement.style.scrollBehavior = 'smooth';
+    const spacer = document.createElement('div');
+    spacer.style.height = '5000px';
+    document.body.appendChild(spacer);
+  });
+  await toggleStopAnimations(page);
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe('auto');
+  // Read back in the same task: an instant scroll has already arrived.
+  expect(await page.evaluate(() => {
+    window.scrollTo(0, 1500);
+    return window.scrollY;
+  })).toBe(1500);
+
+  await toggleStopAnimations(page);
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe('smooth');
+});
+
+test('stop animations still lets transitionend fire', async ({ page }) => {
+  await page.goto('index.html');
+  await page.evaluate(() => {
+    const box = document.createElement('div');
+    box.id = 'test-transition';
+    box.textContent = 'fades';
+    box.style.transition = 'opacity 5s ease 1s';
+    document.body.appendChild(box);
+  });
+  await toggleStopAnimations(page);
+  await page.evaluate(() => {
+    const box = document.getElementById('test-transition');
+    window.testTransitionEnded = false;
+    box.addEventListener('transitionend', () => { window.testTransitionEnded = true; });
+    // Flush the start value so the change below is a transition.
+    getComputedStyle(box).opacity;
+    box.style.opacity = '0';
+  });
+  await expect.poll(() => page.evaluate(() => window.testTransitionEnded), { timeout: 2000 }).toBe(true);
+});
+
 test('TTS page-level styles are registered at document level', async ({ page }) => {
   await page.goto('index.html');
   const staticCss = await page.evaluate(() => {
