@@ -6,6 +6,7 @@ export const WIDGET_THEME = {
       backgroundColor: '#f3f5f8',
       textColor: '#222222',
       textColorInverted: '#ffffff',
+      fontFamily: '',                 // empty: Inter, or the system font with menuFont: "system"
       
       // UI elements
       buttonSize: '48px',
@@ -15,7 +16,7 @@ export const WIDGET_THEME = {
       
       // Interactive states
       hoverColor: '#c4cad3',          // Neutral grey; blue is kept for "on" and keyboard focus
-      activeColor: '#0049a5',         // Use dark blue for active
+      activeColor: '',                // options that are on, on the card; empty: primaryColor
       
       // Feedback colors
       successColor: '#2e7d32', // Green

@@ -32,7 +32,7 @@
     cursor: pointer;
     outline: none !important;
     border: none !important;
-    box-shadow: inset 0 0 0 4px var(--acc-primary-color, #0072e4), inset 0 0 0 6px white, 0 2px 5px rgba(0,0,0,0.2) !important;
+    box-shadow: inset 0 0 0 4px var(--acc-primary-color, #0072e4), inset 0 0 0 6px var(--acc-text-color-inverted, white), 0 2px 5px rgba(0,0,0,0.2) !important;
     background: var(--acc-primary-color, #0072e4) !important;
     transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
     overflow: visible;
@@ -54,7 +54,7 @@
   .acc-toggle-btn .acc-toggle-icon svg {
     width: 100%;
     height: 100%;
-    fill: white;
+    fill: var(--acc-text-color-inverted, white);
     transition: none;
   }
   
@@ -118,7 +118,7 @@
   }
 
   .acc-toggle-btn:focus-visible {
-    outline: 3px solid var(--acc-primary-color, #0072e4) !important;
+    outline: 3px solid var(--acc-focus-ring-color, #0072e4) !important;
     outline-offset: 2px;
   }
 

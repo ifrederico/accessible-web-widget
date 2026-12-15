@@ -15,6 +15,7 @@ import { WIDGET_THEME } from './constants/theme.js';
 import { WIDGET_ICONS } from './constants/icons.js';
 import { TARGET_SELECTORS, PAGE_CONTENT_SELECTOR } from './constants/selectors.js';
 import { TRANSLATIONS, SUPPORTED_LANGUAGES } from './constants/translations.js';
+import { readThemeOptions } from './theme-options.js';
 import { stateMethods } from './state.js';
 import { styleMethods } from './styles.js';
 import { featureMethods } from './features.js';
@@ -426,40 +427,7 @@ class AccessibleWebWidget {
       ...options
     };
 
-    const themeKeys = [
-      'primaryColor',
-      'primaryColorLight',
-      'primaryColorDark',
-      'backgroundColor',
-      'textColor',
-      'textColorInverted',
-      'cardBackground',
-      'borderColor',
-      'focusRingColor',
-      'hoverColor',
-      'activeColor',
-      'borderRadius',
-      'buttonBorderRadius',
-      'headerHeight',
-      'focusBorderWidth',
-      'focusOutlineOffset',
-      'zIndex',
-      'menuPosition'
-    ];
-
-    themeKeys.forEach((key) => {
-      const value = mergedOptions[key];
-      if (value === undefined || value === null) return;
-
-      if (typeof value === 'string') {
-        const trimmed = value.trim();
-        if (!trimmed) return;
-        this.widgetTheme[key] = trimmed;
-        return;
-      }
-
-      this.widgetTheme[key] = value;
-    });
+    Object.assign(this.widgetTheme, readThemeOptions(options));
 
     if (mergedOptions.buttonSize !== undefined && mergedOptions.buttonSize !== null && mergedOptions.buttonSize !== '') {
       this.widgetTheme.buttonSize = this.normalizeButtonSize(mergedOptions.buttonSize);
