@@ -277,7 +277,8 @@ export const ttsMethods = {
   resolveSpeechVoice(languageCode) {
     if (!this.supportsSpeechSynthesis()) return null;
     const synth = window.speechSynthesis;
-    const voices = synth.getVoices?.() || [];
+    const voices = (synth.getVoices?.() || [])
+      .filter((voice) => !this.usesLocalVoicesOnly() || voice.localService);
     if (!voices.length) return null;
 
     const preferredVoiceName = String(this.nativeTtsConfig?.preferredVoiceName || '').trim().toLowerCase();
@@ -302,8 +303,31 @@ export const ttsMethods = {
       String(voice.lang || '').toLowerCase().startsWith(primary)
     ));
     const byPrimary = voices.find((voice) => String(voice.lang || '').toLowerCase().startsWith(primary));
+    if (this.usesLocalVoicesOnly()) return localExact || localByPrimary || null;
     const defaultVoice = voices.find((voice) => voice.default);
     return localExact || exact || localByPrimary || byPrimary || defaultVoice || voices[0];
+  },
+
+  // With ttsLocalVoicesOnly, text is only spoken by a voice on the visitor's
+  // device (SpeechSynthesisVoice.localService). Other voices can send the
+  // text to the browser maker's speech service.
+  usesLocalVoicesOnly() {
+    return this.nativeTtsConfig?.localVoicesOnly === true;
+  },
+
+  // false when the device has no local voice for the language, null while
+  // the browser is still loading its voices.
+  hasLocalVoiceFor(languageCode) {
+    if (!(window.speechSynthesis.getVoices?.() || []).length) return null;
+    return Boolean(this.resolveSpeechVoice(languageCode));
+  },
+
+  turnOffTtsWithoutLocalVoice() {
+    this.stopSpeech();
+    this.stopTtsClickMode();
+    this.updateState({ 'text-to-speech': false });
+    this.setLevelTileUI(this.queryWidget('.acc-menu'), 'text-to-speech', -1);
+    this.announce(this.translate('No voice for this language is installed on this device'));
   },
 
   getSpeechTargetFromEvent(event) {
@@ -399,6 +423,23 @@ export const ttsMethods = {
     if (!this.ttsVoice || this.ttsVoice.lang?.toLowerCase() !== utterance.lang.toLowerCase()) {
       this.ttsVoice = this.resolveSpeechVoice(utterance.lang);
     }
+    if (!this.ttsVoice && this.usesLocalVoicesOnly()) {
+      if (this.hasLocalVoiceFor(utterance.lang) === null && !this.ttsWaitedForVoices) {
+        // Browsers load their voices after the first getVoices() call (Chrome
+        // takes a few hundred milliseconds): wait for them once, then retry.
+        this.ttsWaitedForVoices = true;
+        const retry = () => {
+          clearTimeout(timer);
+          synth.removeEventListener?.('voiceschanged', retry);
+          this.speakNextTtsChunk(sessionId);
+        };
+        const timer = setTimeout(retry, 2000);
+        synth.addEventListener?.('voiceschanged', retry);
+        return;
+      }
+      this.turnOffTtsWithoutLocalVoice();
+      return;
+    }
     if (this.ttsVoice) {
       utterance.voice = this.ttsVoice;
     }
@@ -491,9 +532,16 @@ export const ttsMethods = {
       synth.getVoices();
     }
 
+    const lang = this.normalizeSpeechLanguage(this.loadConfig().lang || 'en');
+    if (this.usesLocalVoicesOnly() && this.hasLocalVoiceFor(lang) === false) {
+      this.turnOffTtsWithoutLocalVoice();
+      return false;
+    }
+
     this.startTtsClickMode();
     this.ttsStatus = 'idle';
     if (isUserToggle) this.announceTtsState(true);
+    return true;
   },
 
   announceTtsState(active) {
@@ -508,6 +556,7 @@ export const ttsMethods = {
     const lang = this.normalizeSpeechLanguage(this.loadConfig().lang || 'en');
     utterance.lang = lang;
     const voice = this.resolveSpeechVoice(lang);
+    if (!voice && this.usesLocalVoicesOnly()) return;
     if (voice) {
       utterance.voice = voice;
     }

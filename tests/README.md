@@ -25,6 +25,10 @@ Playwright smoke coverage for critical behavior.
 - Font Size tile: 110/125/150/off, persistence, snapping a value saved by
   the old slider
 - Text to Speech tile: normal/slow/fast/off, speed persistence, legacy `true`
+- `ttsLocalVoicesOnly`: a voice on the device only, also over a configured
+  cloud voice name, and Text to Speech turned off with a message when there
+  is none; voices still loading are waited for; a cloud voice still reads
+  without the option
 - Reset: count badge and disabled state when nothing is on
 - options used together (`combinations.spec.js`): tiles that touch the same
   text in either order and after a reload, profiles on top of tiles, and page
