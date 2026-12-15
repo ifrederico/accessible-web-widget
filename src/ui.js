@@ -1402,6 +1402,7 @@ export const uiMethods = {
             this.options = { ...baseOptions };
             this.applyThemeOverrides(baseOptions);
             this.applyThemeVariables();
+            this.checkThemeContrast();
             this.registerStaticStyles();
             
             // First load the saved configuration

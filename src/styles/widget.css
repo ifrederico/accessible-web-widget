@@ -54,7 +54,7 @@
   .acc-toggle-btn .acc-toggle-icon svg {
     width: 100%;
     height: 100%;
-    fill: white;
+    fill: var(--acc-text-color-inverted, white);
     transition: none;
   }
   
@@ -118,7 +118,7 @@
   }
 
   .acc-toggle-btn:focus-visible {
-    outline: 3px solid var(--acc-primary-color, #0072e4) !important;
+    outline: 3px solid var(--acc-focus-ring-color, #0072e4) !important;
     outline-offset: 2px;
   }
 

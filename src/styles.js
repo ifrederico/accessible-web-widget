@@ -5,6 +5,7 @@ import readingGuideCSS from './styles/reading-guide.css';
 import skipLinkCSS from './styles/skip-link.css';
 import annotationsCSS from './styles/annotations.css';
 import extrasCSS from './styles/extras.css';
+import { themeVariables } from './theme-options.js';
 
 const STATIC_STYLE_ID = 'acc-static-styles';
 // Widget UI styles live inside the shadow root so host-page CSS cannot
@@ -178,26 +179,7 @@ export const styleMethods = {
   applyThemeVariables() {
     if (typeof document === 'undefined') return;
 
-    const vars = {
-      '--acc-primary-color': this.widgetTheme.primaryColor,
-      '--acc-primary-color-light': this.widgetTheme.primaryColorLight,
-      '--acc-primary-color-dark': this.widgetTheme.primaryColorDark,
-      '--acc-bg-color': this.widgetTheme.backgroundColor,
-      '--acc-text-color': this.widgetTheme.textColor,
-      '--acc-text-color-inverted': this.widgetTheme.textColorInverted,
-      '--acc-card-bg': this.widgetTheme.cardBackground,
-      '--acc-border-color': this.widgetTheme.borderColor,
-      '--acc-focus-ring-color': this.widgetTheme.focusRingColor,
-      '--acc-hover-color': this.widgetTheme.hoverColor,
-      '--acc-active-color': this.widgetTheme.activeColor,
-      '--acc-border-radius': this.widgetTheme.borderRadius,
-      '--acc-button-border-radius': this.widgetTheme.buttonBorderRadius,
-      '--acc-header-height': this.widgetTheme.headerHeight,
-      '--acc-focus-outline-width': this.widgetTheme.focusBorderWidth,
-      '--acc-focus-outline-offset': this.widgetTheme.focusOutlineOffset,
-      '--acc-widget-z-index': String(this.widgetTheme.zIndex),
-      '--acc-button-size': this.widgetTheme.buttonSize
-    };
+    const vars = themeVariables(this.widgetTheme);
 
     Object.entries(vars).forEach(([key, value]) => {
       document.documentElement.style.setProperty(key, value);
