@@ -255,6 +255,31 @@ test('hideButton removes the floating toggle and the public API drives the panel
   await expect(page.locator('.acc-menu')).toBeHidden();
 });
 
+// Regression: the document's outside-click listener saw the click that had
+// just opened the menu as a click outside it, and closed the menu again.
+test('the skip link opens the menu from the keyboard', async ({ page }) => {
+  await page.goto('index.html');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#acc-skip-link')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.acc-menu')).toBeVisible();
+});
+
+test('a page button that calls open() opens the menu', async ({ page }) => {
+  await page.goto('fixtures/hide-button.html');
+  await page.locator('#page-open').click();
+  await expect(page.locator('.acc-menu')).toBeVisible();
+});
+
+test('a click outside the open menu closes it', async ({ page }) => {
+  await page.goto('index.html');
+  await page.locator('.acc-toggle-btn').click();
+  await expect(page.locator('.acc-menu')).toBeVisible();
+  // The open panel covers the right of the page; the left edge is outside it.
+  await page.locator('body').click({ position: { x: 20, y: 300 } });
+  await expect(page.locator('.acc-menu')).toBeHidden();
+});
+
 test('stop animations pauses videos and freezes GIF images', async ({ page }) => {
   await page.goto('index.html');
   await page.evaluate(() => {

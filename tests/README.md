@@ -10,7 +10,8 @@ Playwright smoke coverage for critical behavior.
 
 - auto-init toggle render
 - global constructor availability
-- menu open/close
+- menu open/close, including from the skip link and a page button calling
+  `open()`, and closing on a click outside the panel
 - persistence across reload
 - dev mode report visibility, and the two keys it needs (`devTools` /
   `data-acc-dev-tools` plus `?acc-dev`)
