@@ -98,6 +98,18 @@ While the button is hidden, the panel still opens through the skip link and thro
 
 The "more" button is not shown when you use `data-acc-hide-button`, since there is no floating button to move or hide.
 
+### Where settings are kept
+
+A visitor's settings are saved in `localStorage`, so they come back on later visits. The widget saves them as soon as a page loads, before the visitor has chosen anything. Where the browser refuses `localStorage`, the settings go into a cookie, which is sent to your server with every request; they can include profiles such as Seizure Safe or ADHD Friendly. Two options change this:
+
+```html
+<script src="…/accessible-web-widget.min.js" data-acc-cookie-fallback="false" data-acc-save-after-choice="true" defer></script>
+<!-- or: window.AccessibleWebWidgetOptions = { cookieFallback: false, saveAfterChoice: true } -->
+```
+
+- `cookieFallback: false` never puts settings in a cookie. Where `localStorage` is refused, settings then last until the next page load, and visitors choose them again on each page. A cookie from earlier visits is removed, since it would still be sent to your server.
+- `saveAfterChoice: true` writes nothing to the visitor's device until they change something; from then on, settings are saved as usual. Reset removes them. A feature the visitor switched off still counts as a choice. System preferences such as reduced motion still apply on every page.
+
 ### Content Security Policy
 
 In modern browsers the widget works under a strict CSP with no configuration — styles are applied through constructable stylesheets, which `style-src` doesn't block. For older browsers, pass your page's nonce so the `<style>`-element fallback is allowed. The widget picks it up automatically from its own script tag's `nonce` attribute, or you can pass it explicitly:
