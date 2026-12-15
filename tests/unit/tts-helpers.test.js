@@ -1,5 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { ttsMethods } from '../../src/features/tts.js';
 
 const ctx = { ...ttsMethods, nativeTtsConfig: {} };
@@ -88,4 +91,85 @@ test('getTtsSpeechRate scales the site rate by the chosen speed', () => {
   // The result stays within the supported range.
   assert.equal(speedCtx('fast', 1.8).getTtsSpeechRate(), 2);
   assert.equal(speedCtx('slow', 0.5).getTtsSpeechRate(), 0.5);
+});
+
+/**
+ * Remove Intl.Segmenter for one test, as in Firefox before 125.
+ * @param {import('node:test').TestContext} t
+ * @returns {void}
+ */
+const withoutSegmenter = (t) => {
+  const descriptor = Object.getOwnPropertyDescriptor(Intl, 'Segmenter');
+  delete Intl.Segmenter;
+  t.after(() => Object.defineProperty(Intl, 'Segmenter', descriptor));
+};
+
+test('splitIntoSentences keeps punctuation without Intl.Segmenter', (t) => {
+  withoutSegmenter(t);
+  assert.equal(typeof Intl.Segmenter, 'undefined');
+  assert.deepEqual(
+    ctx.splitIntoSentences('First sentence. Second one! Third? Fourth'),
+    ['First sentence.', 'Second one!', 'Third?', 'Fourth']
+  );
+  assert.deepEqual(ctx.splitIntoSentences('Version 1.5 is out. Yes'), ['Version 1.5 is out.', 'Yes']);
+  assert.deepEqual(ctx.splitIntoSentences('Wait... what?!  Really'), ['Wait...', 'what?!', 'Really']);
+  assert.deepEqual(ctx.splitIntoSentences('No break here'), ['No break here']);
+  assert.deepEqual(ctx.splitIntoSentences(''), []);
+});
+
+test('splitIntoSentences without Intl.Segmenter matches the old lookbehind split', (t) => {
+  withoutSegmenter(t);
+  // The old pattern, built from a string so this file parses anywhere.
+  const lookbehind = new RegExp('(?<=[.!?])\\s+');
+  const samples = [
+    'One. Two. Three.',
+    '. Leading mark',
+    'Trailing space. ',
+    'Mixed!? marks.\tTab and\nnewline? End',
+    'e.g. an abbreviation. Then more',
+    '...',
+    'a.b.c d!e f'
+  ];
+  samples.forEach((sample) => {
+    assert.deepEqual(ctx.splitIntoSentences(sample), sample.split(lookbehind).filter(Boolean), sample);
+  });
+});
+
+test('splitIntoSentences uses Intl.Segmenter with the speech language', (t) => {
+  if (typeof Intl.Segmenter !== 'function') {
+    t.skip('this Node has no Intl.Segmenter');
+    return;
+  }
+  // CJK full stops are not followed by whitespace; only the segmenter splits there.
+  assert.deepEqual(ctx.splitIntoSentences('今日は晴れです。明日は雨です。', 'ja'), ['今日は晴れです。', '明日は雨です。']);
+  assert.deepEqual(ctx.splitIntoSentences('First one. Second one!', 'en-US'), ['First one.', 'Second one!']);
+
+  const seen = [];
+  const descriptor = Object.getOwnPropertyDescriptor(Intl, 'Segmenter');
+  const Spy = class extends descriptor.value {
+    /**
+     * @param {string} locale
+     * @param {{ granularity?: string }} options
+     */
+    constructor(locale, options) {
+      super(locale, options);
+      seen.push({ locale, granularity: options?.granularity });
+    }
+  };
+  Object.defineProperty(Intl, 'Segmenter', { ...descriptor, value: Spy });
+  t.after(() => Object.defineProperty(Intl, 'Segmenter', descriptor));
+  ctx.buildSpeechQueue('Hallo Welt. Wie geht es?', 'de-DE');
+  assert.deepEqual(seen, [{ locale: 'de-DE', granularity: 'sentence' }]);
+});
+
+test('splitIntoSentences falls back when Intl.Segmenter rejects the language', () => {
+  assert.deepEqual(ctx.splitIntoSentences('One. Two', 'not a tag!'), ['One.', 'Two']);
+});
+
+test('no source file under src/ uses a regex lookbehind (Safari < 16.4 cannot parse it)', () => {
+  const root = fileURLToPath(new URL('../../src/', import.meta.url));
+  const files = readdirSync(root, { recursive: true }).filter((name) => /\.(js|mjs)$/.test(String(name)));
+  assert.ok(files.length > 0);
+  const offenders = files.filter((name) => /\(\?<[=!]/.test(readFileSync(join(root, String(name)), 'utf8')));
+  assert.deepEqual(offenders, []);
 });
