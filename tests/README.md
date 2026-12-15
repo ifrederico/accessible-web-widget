@@ -30,8 +30,9 @@ Playwright smoke coverage for critical behavior.
   colour with a dark `textColorInverted` on the launcher icon and the header,
   `focusRingColor` on the launcher and the tiles, a `fontFamily` the page
   defines used inside the shadow root, system colours winning in
-  high-contrast themes, and the console warnings for a weak colour pair or a
-  colour the browser cannot read (which falls back to the default)
+  high-contrast themes, the console warnings for a weak colour pair or a
+  colour the browser cannot read (which falls back to the default),
+  `activeColor` on options that are on, and secondary text on a dark card
 - options used together (`combinations.spec.js`): tiles that touch the same
   text in either order and after a reload, profiles on top of tiles, and page
   options that must not change the widget's own menu and dialogs

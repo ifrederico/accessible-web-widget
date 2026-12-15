@@ -16,7 +16,7 @@ export const WIDGET_THEME = {
       
       // Interactive states
       hoverColor: '#c4cad3',          // Neutral grey; blue is kept for "on" and keyboard focus
-      activeColor: '#0049a5',         // Use dark blue for active
+      activeColor: '',                // options that are on, on the card; empty: primaryColor
       
       // Feedback colors
       successColor: '#2e7d32', // Green

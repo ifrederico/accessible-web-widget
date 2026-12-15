@@ -13,12 +13,16 @@ import { smartContrastMethods as sc } from './smart-contrast.js';
 // (1.4.3), which also covers the icon's 3:1 (1.4.11).
 export const THEME_CONTRAST_PAIRS = [
   { fg: 'textColorInverted', bg: 'primaryColor', min: 4.5, use: 'the header text and the launcher icon' },
-  { fg: 'primaryColor', bg: 'cardBackground', min: 4.5, use: 'the labels and icons of options that are on' },
+  { fg: 'activeColor', bg: 'cardBackground', min: 4.5, use: 'the labels and icons of options that are on' },
   { fg: 'textColor', bg: 'cardBackground', min: 4.5, use: 'the option labels' },
   { fg: 'textColor', bg: 'backgroundColor', min: 4.5, use: 'the text on the panel background' }
 ];
 
 export const THEME_COLOR_KEYS = [...new Set(THEME_CONTRAST_PAIRS.flatMap(({ fg, bg }) => [fg, bg]))];
+
+// Theme keys that may be left empty, and the key whose colour is drawn
+// in their place (as the stylesheet's var() fallback does).
+export const THEME_COLOR_FALLBACKS = { activeColor: 'primaryColor' };
 
 /**
  * The pairs that fall short. `colors` maps a theme key to its colour as
@@ -27,6 +31,10 @@ export const THEME_COLOR_KEYS = [...new Set(THEME_CONTRAST_PAIRS.flatMap(({ fg, 
  * @param {Record<string, {r: number, g: number, b: number, a?: number} | null | undefined>} colors
  */
 export function findThemeContrastProblems(colors) {
+  colors = { ...colors };
+  Object.entries(THEME_COLOR_FALLBACKS).forEach(([key, fallback]) => {
+    if (!colors[key]) colors[key] = colors[fallback];
+  });
   const solid = (color) => color && (color.a === undefined || color.a >= 1);
   return THEME_CONTRAST_PAIRS
     .filter(({ fg, bg }) => solid(colors[fg]) && solid(colors[bg]))
@@ -55,12 +63,14 @@ export const themeContrastMethods = {
     try {
       THEME_COLOR_KEYS.forEach((key) => {
         const value = theme[key];
+        if (key in THEME_COLOR_FALLBACKS && !value) return;
         probe.style.color = '';
         probe.style.color = typeof value === 'string' ? value : '';
         if (!probe.style.color) {
           console.warn(`AccessibleWebWidget: theme ${key} "${value}" is not a CSS colour; the default ${defaults[key]} is used.`);
           theme[key] = defaults[key];
           reset.push(key);
+          if (!defaults[key]) return;
           probe.style.color = defaults[key];
         }
         // The browser resolves any colour format to rgb(); one in another
@@ -73,9 +83,14 @@ export const themeContrastMethods = {
     if (reset.length && typeof this.applyThemeVariables === 'function') this.applyThemeVariables();
 
     findThemeContrastProblems(colors).forEach(({ fg, bg, ratio, min, use }) => {
+      // An empty key is drawn in its fallback's colour; name the colour
+      // that is actually used, and the key that would change it.
+      const fallback = !theme[fg] && THEME_COLOR_FALLBACKS[fg];
+      const shown = fallback ? `${fallback} "${theme[fallback]}" (${fg} is not set)` : `${fg} "${theme[fg]}"`;
       console.warn(
-        `AccessibleWebWidget: theme ${fg} "${theme[fg]}" on ${bg} "${theme[bg]}" has a contrast of ` +
-        `${(Math.floor(ratio * 100) / 100).toFixed(2)}:1; ${use} need at least ${min}:1 (WCAG AA).`
+        `AccessibleWebWidget: theme ${shown} on ${bg} "${theme[bg]}" has a contrast of ` +
+        `${(Math.floor(ratio * 100) / 100).toFixed(2)}:1; ${use} need at least ${min}:1 (WCAG AA).` +
+        (fallback ? ` Set ${fg} to a colour that does.` : '')
       );
     });
     return reset;
