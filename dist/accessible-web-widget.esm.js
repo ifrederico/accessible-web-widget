@@ -1,5 +1,5 @@
 /*!
- * AccessibleWeb Widget v1.8.0
+ * AccessibleWeb Widget v1.8.1
  * https://github.com/ifrederico/accessible-web-widget
  *
  * Copyright (c) 2025 ifrederico
@@ -12554,6 +12554,14 @@ const uiMethods = {
         document.addEventListener('pointerdown', trackInputModality, { capture: true, passive: true });
         document.addEventListener('keydown', trackInputModality, { capture: true, passive: true });
 
+        // A click that opens the menu (the skip link, a page button calling
+        // open()) reaches the listener below with the menu already open. Capture
+        // runs first, so it records whether the menu was open before the click.
+        let menuWasOpenAtClickStart = false;
+        document.addEventListener('click', () => {
+          menuWasOpenAtClickStart = this.isMenuOpen();
+        }, { capture: true });
+
         // Add a click handler to the document to blur the toggle button when clicking outside.
         // e.target is retargeted to the shadow host for clicks inside the shadow
         // root, so resolve the real click path via composedPath().
@@ -12564,7 +12572,7 @@ const uiMethods = {
           const clickedInsideWidget = path.some((node) =>
             node instanceof Element && node.classList.contains('acc-container'));
           const menu = this.menuContainer;
-          if (menu && this.activeMenuContainer === menu && menu.style.display !== 'none') {
+          if (menuWasOpenAtClickStart && menu && this.activeMenuContainer === menu && menu.style.display !== 'none') {
             const clickedInsideMenu = path.includes(menu);
             if (!clickedToggle && !clickedInsideMenu && !clickedInsideWidget) {
               this.closeMenu(menu, toggleBtn);

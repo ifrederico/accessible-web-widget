@@ -4,7 +4,7 @@ Tags: accessibility, a11y, widget, contrast, text-to-speech
 Requires at least: 5.0
 Tested up to: 7.1
 Requires PHP: 7.2
-Stable tag: 1.8.0
+Stable tag: 1.8.1
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -55,6 +55,9 @@ The bundled JavaScript is built from public, human-readable source code:
 1. The Handrail panel open on a page — accessibility profiles, text-to-speech, and text controls.
 
 == Changelog ==
+
+= 1.8.1 =
+* Fixed the accessibility menu closing immediately when opened from the keyboard skip link or a page button that calls AccessibleWebWidget.instance.open(). Clicking outside the open menu still closes it. Thanks to @schlch for the fix.
 
 = 1.8.0 =
 * A new look for the panel. The options are one grid of tiles, three per row (two on phones), with no "On" and "Off" words: a tile that is on turns blue and gets a check mark. Language and Profiles are two rows at the top that open in place, and one Reset button shows how many options are on.
