@@ -550,9 +550,10 @@ export const coreFeatureMethods = {
   /**
    * Stop Animations. CSS ends keyframe animations at once (on their last
    * frame) and makes transitions near-instant, on elements and on their
-   * ::before/::after boxes, and turns smooth scrolling off. Script-driven
-   * motion (Web Animations, SVG SMIL), videos and GIFs are paused in the
-   * DOM. canvas and requestAnimationFrame loops cannot be stopped.
+   * ::before/::after boxes, and turns smooth scrolling off. Script
+   * animations (Web Animations) are finished or, when endless, paused;
+   * SVG SMIL, videos and GIFs are paused in the DOM. canvas and
+   * requestAnimationFrame loops cannot be stopped.
    * @param {boolean} [enable]
    * @returns {void}
    */
@@ -690,9 +691,12 @@ export const coreFeatureMethods = {
   },
 
   /**
-   * Pauses the running animations that scripts started with
-   * element.animate() and the like. CSS animations and transitions are
-   * left to the stylesheet, and the widget's own UI is left alone.
+   * Stops the running animations that scripts started with
+   * element.animate() and the like, as the stylesheet does with CSS ones:
+   * one with an end jumps to it, so `finished` and `onfinish` still come
+   * for page code waiting on them; an endless one is paused, since it
+   * cannot finish. CSS animations and transitions are left to the
+   * stylesheet, and the widget's own UI is left alone.
    * @returns {void}
    */
   pauseWebAnimations() {
@@ -706,11 +710,16 @@ export const coreFeatureMethods = {
       const target = animation.effect?.target;
       if (target?.closest?.('.acc-container, .acc-rg-container, #acc-widget-host')) return;
       if (target?.getRootNode?.()?.host?.id === 'acc-widget-host') return;
+      const endTime = animation.effect?.getComputedTiming?.().endTime;
       try {
-        animation.pause();
-        this.pausedWebAnimations.push(animation);
+        if (Number.isFinite(endTime)) {
+          animation.finish();
+        } else {
+          animation.pause();
+          this.pausedWebAnimations.push(animation);
+        }
       } catch {
-        // An animation that cannot pause keeps running.
+        // An animation that cannot finish or pause keeps running.
       }
     });
   },

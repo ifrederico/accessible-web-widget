@@ -364,6 +364,25 @@ test('stop animations ends ::before spinners and their delays', async ({ page })
   expect(await before()).toEqual(['infinite', '1s', '2s']);
 });
 
+// Stop Animations goes on by itself where the system asks for reduced
+// motion; page code waiting for a script animation to end must not hang.
+test('stop animations lets a script animation with an end finish', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('index.html');
+  await expect(page.locator('html')).toHaveClass(/acc-pause-motion/);
+  const result = await page.evaluate(async () => {
+    const box = document.createElement('div');
+    document.body.appendChild(box);
+    const animation = box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 5000 });
+    const waited = await Promise.race([
+      animation.finished.then(() => 'finished'),
+      new Promise((resolve) => setTimeout(() => resolve('still waiting'), 1500))
+    ]);
+    return waited;
+  });
+  expect(result).toBe('finished');
+});
+
 test('stop animations pauses Web Animations and resumes only those on off', async ({ page }) => {
   await page.goto('index.html');
   await page.evaluate(() => {

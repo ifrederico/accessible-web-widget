@@ -93,6 +93,25 @@ test('switching off does not restart an animation the page cancelled meanwhile',
   assert.equal(scripted.playState, 'idle');
 });
 
+test('a script animation with an end is finished, not paused, and is not resumed later', (t) => {
+  const finite = fakeAnimation('running');
+  finite.effect.getComputedTiming = () => ({ endTime: 300 });
+  finite.finish = function () { this.playState = 'finished'; };
+  const endless = fakeAnimation('running');
+  endless.effect.getComputedTiming = () => ({ endTime: Infinity });
+  installAnimations(t, [finite, endless]);
+  const w = widget();
+
+  w.pauseWebAnimations();
+  assert.equal(finite.playState, 'finished');
+  assert.equal(endless.playState, 'paused');
+  assert.deepEqual(w.pausedWebAnimations, [endless]);
+
+  w.resumeScriptedAnimations();
+  assert.equal(finite.playState, 'finished');
+  assert.equal(endless.playState, 'running');
+});
+
 test('Stop Animations does nothing where document.getAnimations is missing', (t) => {
   installAnimations(t, []);
   globalThis.document = {};
