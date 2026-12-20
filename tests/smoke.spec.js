@@ -272,6 +272,74 @@ for (const [failure, failLocalStorage] of localStorageFailures) {
   });
 }
 
+// Each fixture sets cookieFallback: false and saveAfterChoice: true (on the
+// script tag, or in JavaScript), and has an earlier <div> with the opposite
+// data attributes.
+for (const fixture of ['storage-options-markup.html', 'storage-options-markup-js.html']) {
+  test(`page markup cannot override cookieFallback and saveAfterChoice (${fixture})`, async ({ page }) => {
+    // localStorage refuses every write, and each attempt is recorded.
+    await page.addInitScript(() => {
+      window.storageWrites = [];
+      Storage.prototype.setItem = function (key) {
+        window.storageWrites.push(key);
+        throw new DOMException('full', 'QuotaExceededError');
+      };
+    });
+    await page.goto(`fixtures/${fixture}`);
+    await page.locator('.acc-toggle-btn').click();
+    // saveAfterChoice is still on: not even storageAvailable() wrote.
+    expect(await page.evaluate(() => window.storageWrites)).toEqual([]);
+
+    const boldButton = page.locator('.acc-btn[data-key="bold-text"]');
+    await boldButton.click();
+    await expect(boldButton).toHaveClass(/acc-selected/);
+    // cookieFallback is still off: the refused write did not go to a cookie.
+    expect((await readSavedSettings(page)).cookie).toBe(false);
+  });
+}
+
+// Bold Text off is saved in localStorage, and from then on the quota is full:
+// reads still work, writes are refused.
+const fillLocalStorageAfterBoldOff = (page) => page.addInitScript(() => {
+  if (!sessionStorage.getItem('seeded')) {
+    sessionStorage.setItem('seeded', '1');
+    localStorage.setItem('accweb', JSON.stringify({ states: { 'bold-text': false } }));
+  }
+  const setItem = Storage.prototype.setItem;
+  Storage.prototype.setItem = function (key, value) {
+    if (this === window.localStorage) throw new DOMException('full', 'QuotaExceededError');
+    return setItem.call(this, key, value);
+  };
+});
+
+test('saveAfterChoice keeps the latest choice when localStorage is readable but full', async ({ page }) => {
+  await fillLocalStorageAfterBoldOff(page);
+  await page.goto('fixtures/save-after-choice.html');
+  await page.locator('.acc-toggle-btn').click();
+  const boldButton = page.locator('.acc-btn[data-key="bold-text"]');
+  await expect(boldButton).not.toHaveClass(/acc-selected/);
+  await boldButton.click();
+
+  await page.reload();
+  await page.locator('.acc-toggle-btn').click();
+  await expect(boldButton).toHaveClass(/acc-selected/);
+});
+
+test('with cookieFallback false, a full localStorage keeps its saved settings and no cookie is written', async ({ page }) => {
+  await fillLocalStorageAfterBoldOff(page);
+  await page.goto('fixtures/save-after-choice-no-cookie.html');
+  await page.locator('.acc-toggle-btn').click();
+  const boldButton = page.locator('.acc-btn[data-key="bold-text"]');
+  await boldButton.click();
+  await expect(boldButton).toHaveClass(/acc-selected/);
+
+  // The new choice has nowhere to go and lasts until the next page load;
+  // the settings saved before stay, as the only saved copy.
+  const saved = await readSavedSettings(page);
+  expect(saved.cookie).toBe(false);
+  expect(JSON.parse(saved.local).states['bold-text']).toBe(false);
+});
+
 test('saveAfterChoice still follows the system reduced-motion setting', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('fixtures/save-after-choice.html');

@@ -145,6 +145,7 @@ export const stateMethods = {
       if (typeof document === 'undefined') return options;
   
       const attributes = ['lang', 'position', 'offset', 'size', 'icon', 'nonce', 'hide-button', 'dev-tools', 'save-after-choice', 'cookie-fallback'];
+      const scriptOnlyAttributes = ['dev-tools', 'save-after-choice', 'cookie-fallback'];
   
       const assignValue = (key, value) => {
         if (value === null || typeof value === 'undefined') return;
@@ -223,8 +224,10 @@ export const stateMethods = {
       scriptCandidates.forEach(inspectElement);
   
       attributes.forEach(key => {
-        // The dev tools key only counts on a script tag, never on page markup.
-        if (key === 'dev-tools') return;
+        // These keys only count on a script tag, never on page markup, so
+        // content on the page can't turn dev tools on or the privacy
+        // settings off.
+        if (scriptOnlyAttributes.includes(key)) return;
         if (options[key] !== undefined) return;
         const el = document.querySelector(`[data-acc-${key}]`);
         if (el) {
@@ -347,8 +350,19 @@ export const stateMethods = {
           // Quota exceeded: fall back to the cookie below.
         }
       }
-      if (this.usesCookieFallback()) {
-        this.storeCookie(this.cookieKey, value, 365);
+      if (!this.usesCookieFallback()) return;
+      this.storeCookie(this.cookieKey, value, 365);
+      // localStorage is read first on the next load, so a copy it still
+      // holds from before would win over the value just put in the cookie.
+      // Once the cookie has the new value, remove that copy; removing works
+      // even when the quota is full. Without the cookie it stays, since it
+      // is then the only saved copy of the visitor's settings.
+      if (this.fetchCookie(this.cookieKey) === value) {
+        try {
+          localStorage.removeItem(this.cookieKey);
+        } catch {
+          // Blocked: nothing is saved in it.
+        }
       }
     },
 

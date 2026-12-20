@@ -15,7 +15,9 @@ Playwright smoke coverage for critical behavior.
 - persistence across reload; `cookieFallback: false` and `saveAfterChoice`
   (via their data attributes, including no storage write before a choice),
   and the cookie fallback without them, each where localStorage refuses
-  writes and where any access to it is blocked
+  writes and where any access to it is blocked; page markup can't override
+  the two options; with `saveAfterChoice`, the latest choice survives a
+  reload when localStorage is readable but full
 - dev mode report visibility, and the two keys it needs (`devTools` /
   `data-acc-dev-tools` plus `?acc-dev`)
 - data-attribute position/offset/size behavior
