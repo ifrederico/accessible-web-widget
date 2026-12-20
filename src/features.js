@@ -5,6 +5,7 @@ import { annotationMethods } from './features/annotations.js';
 import { visualFilterMethods } from './features/visual-filters.js';
 import { pageToolMethods } from './features/page-tools.js';
 import { smartContrastMethods } from './features/smart-contrast.js';
+import { themeContrastMethods } from './features/theme-contrast.js';
 
 /** @typedef {import('./index.js').default} AccessibleWebWidget */
 
@@ -16,5 +17,6 @@ export const featureMethods = {
   ...annotationMethods,
   ...visualFilterMethods,
   ...pageToolMethods,
-  ...smartContrastMethods
+  ...smartContrastMethods,
+  ...themeContrastMethods
 };
