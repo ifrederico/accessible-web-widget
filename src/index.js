@@ -149,7 +149,7 @@ class AccessibleWebWidget {
     this.ttsQueueIndex = 0;
     this.ttsSessionId = 0;
     this.ttsVoice = null;
-    this.ttsWaitedForVoices = false;
+    this.ttsVoiceWait = null;
 
 
     // Simplify layout state

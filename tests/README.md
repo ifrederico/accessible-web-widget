@@ -27,8 +27,11 @@ Playwright smoke coverage for critical behavior.
 - Text to Speech tile: normal/slow/fast/off, speed persistence, legacy `true`
 - `ttsLocalVoicesOnly`: a voice on the device only, also over a configured
   cloud voice name, and Text to Speech turned off with a message when there
-  is none; voices still loading are waited for; a cloud voice still reads
-  without the option
+  is none; a voice name only chooses among voices of the page's language,
+  regional variants and other codes for it (nb-NO for no) included; voices
+  still loading are waited for, then the paragraph clicked last is read, and
+  nothing is read once Text to Speech is turned off; a cloud voice still
+  reads without the option
 - Reset: count badge and disabled state when nothing is on
 - options used together (`combinations.spec.js`): tiles that touch the same
   text in either order and after a reload, profiles on top of tiles, and page

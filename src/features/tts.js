@@ -277,9 +277,9 @@ export const ttsMethods = {
   resolveSpeechVoice(languageCode) {
     if (!this.supportsSpeechSynthesis()) return null;
     const synth = window.speechSynthesis;
-    const voices = (synth.getVoices?.() || [])
-      .filter((voice) => !this.usesLocalVoicesOnly() || voice.localService);
+    const voices = synth.getVoices?.() || [];
     if (!voices.length) return null;
+    if (this.usesLocalVoicesOnly()) return this.resolveLocalSpeechVoice(voices, languageCode);
 
     const preferredVoiceName = String(this.nativeTtsConfig?.preferredVoiceName || '').trim().toLowerCase();
     if (preferredVoiceName) {
@@ -303,9 +303,41 @@ export const ttsMethods = {
       String(voice.lang || '').toLowerCase().startsWith(primary)
     ));
     const byPrimary = voices.find((voice) => String(voice.lang || '').toLowerCase().startsWith(primary));
-    if (this.usesLocalVoicesOnly()) return localExact || localByPrimary || null;
     const defaultVoice = voices.find((voice) => voice.default);
     return localExact || exact || localByPrimary || byPrimary || defaultVoice || voices[0];
+  },
+
+  // With ttsLocalVoicesOnly the language comes first: only local voices that
+  // speak the requested language (any regional variant) are candidates, and
+  // ttsNativeVoiceName only chooses among them. null when none fits.
+  resolveLocalSpeechVoice(voices, languageCode) {
+    const { preferredVoiceName, preferredVoiceLang } = this.nativeTtsConfig;
+    const target = this.parseSpeechLocale(this.normalizeSpeechLanguage(preferredVoiceLang || languageCode));
+    if (!target) return null;
+    const candidates = voices.filter((voice) => (
+      voice.localService && this.parseSpeechLocale(voice.lang)?.language === target.language
+    ));
+
+    const name = preferredVoiceName.toLowerCase();
+    const byName = name && (
+      candidates.find((voice) => voice.name.toLowerCase() === name) ||
+      candidates.find((voice) => voice.name.toLowerCase().includes(name))
+    );
+    const sameRegion = candidates.find((voice) => this.parseSpeechLocale(voice.lang).region === target.region);
+    return byName || sameRegion || candidates[0] || null;
+  },
+
+  // A voice's language tag as { language, region }, or null when it is not
+  // a valid tag. Intl.Locale maps old codes (iw-IL is he, in-ID is id).
+  // Some Android voices write en_US, and Norwegian voices are nb (Bokmål)
+  // where the widget's language is no.
+  parseSpeechLocale(tag) {
+    try {
+      const { language, region } = new Intl.Locale(String(tag).replace(/_/g, '-'));
+      return { language: language === 'nb' ? 'no' : language, region };
+    } catch {
+      return null;
+    }
   },
 
   // With ttsLocalVoicesOnly, text is only spoken by a voice on the visitor's
@@ -328,6 +360,35 @@ export const ttsMethods = {
     this.updateState({ 'text-to-speech': false });
     this.setLevelTileUI(this.queryWidget('.acc-menu'), 'text-to-speech', -1);
     this.announce(this.translate('No voice for this language is installed on this device'));
+  },
+
+  // Browsers load their voices after the first getVoices() call (Chrome takes
+  // a few hundred milliseconds). Wait for them at most 2 seconds, then read
+  // the selection made last: a later click only moves the wait on to its own
+  // session, and stopSpeech() ends the wait without reading.
+  waitForTtsVoices(sessionId) {
+    if (this.ttsVoiceWait) {
+      this.ttsVoiceWait.sessionId = sessionId;
+      return;
+    }
+    const synth = window.speechSynthesis;
+    const wait = { sessionId, timer: null, listener: null };
+    wait.listener = () => {
+      this.clearTtsVoiceWait();
+      if (wait.sessionId !== this.ttsSessionId) return;
+      this.speakNextTtsChunk(wait.sessionId, { voicesWaited: true });
+    };
+    wait.timer = setTimeout(wait.listener, 2000);
+    synth.addEventListener?.('voiceschanged', wait.listener);
+    this.ttsVoiceWait = wait;
+  },
+
+  clearTtsVoiceWait() {
+    const wait = this.ttsVoiceWait;
+    if (!wait) return;
+    clearTimeout(wait.timer);
+    window.speechSynthesis?.removeEventListener?.('voiceschanged', wait.listener);
+    this.ttsVoiceWait = null;
   },
 
   getSpeechTargetFromEvent(event) {
@@ -400,7 +461,7 @@ export const ttsMethods = {
     return this.ttsQueue.length > 0;
   },
 
-  speakNextTtsChunk(sessionId) {
+  speakNextTtsChunk(sessionId, { voicesWaited = false } = {}) {
     if (!this.supportsSpeechSynthesis()) return;
     if (sessionId !== this.ttsSessionId) return;
 
@@ -424,17 +485,8 @@ export const ttsMethods = {
       this.ttsVoice = this.resolveSpeechVoice(utterance.lang);
     }
     if (!this.ttsVoice && this.usesLocalVoicesOnly()) {
-      if (this.hasLocalVoiceFor(utterance.lang) === null && !this.ttsWaitedForVoices) {
-        // Browsers load their voices after the first getVoices() call (Chrome
-        // takes a few hundred milliseconds): wait for them once, then retry.
-        this.ttsWaitedForVoices = true;
-        const retry = () => {
-          clearTimeout(timer);
-          synth.removeEventListener?.('voiceschanged', retry);
-          this.speakNextTtsChunk(sessionId);
-        };
-        const timer = setTimeout(retry, 2000);
-        synth.addEventListener?.('voiceschanged', retry);
+      if (this.hasLocalVoiceFor(utterance.lang) === null && !voicesWaited) {
+        this.waitForTtsVoices(sessionId);
         return;
       }
       this.turnOffTtsWithoutLocalVoice();
@@ -507,6 +559,7 @@ export const ttsMethods = {
   stopSpeech() {
     const synth = this.supportsSpeechSynthesis() ? window.speechSynthesis : null;
     this.ttsSessionId += 1;
+    this.clearTtsVoiceWait();
     if (synth && (synth.speaking || synth.paused)) {
       synth.cancel();
     }
