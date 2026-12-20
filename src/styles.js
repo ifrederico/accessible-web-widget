@@ -58,6 +58,9 @@ export const styleMethods = {
 
   injectStyle(id, css, { forceElement = false } = {}) {
     if (!css || typeof document === 'undefined') return;
+    // Every id the widget has put on the page, for destroy().
+    if (!this.injectedStyleIds) this.injectedStyleIds = new Set();
+    this.injectedStyleIds.add(id);
     try {
       if (!forceElement && this.canUseAdoptedStyleSheets()) {
         let sheet = this.adoptedSheets.get(id);
@@ -202,6 +205,23 @@ export const styleMethods = {
     Object.entries(vars).forEach(([key, value]) => {
       document.documentElement.style.setProperty(key, value);
     });
+  },
+
+  // Takes the variables applyThemeVariables() wrote on <html> off again.
+  clearThemeVariables() {
+    if (typeof document === 'undefined') return;
+    const style = document.documentElement.style;
+    Array.from(style)
+      .filter((name) => name.startsWith('--acc-'))
+      .forEach((name) => style.removeProperty(name));
+  },
+
+  // Removes every stylesheet injectStyle() added to the document.
+  removeInjectedStyles() {
+    if (!this.injectedStyleIds) return;
+    this.injectedStyleIds.forEach((id) => this.removeStyle(id));
+    this.injectedStyleIds.clear();
+    this.staticStylesRegistered = false;
   },
 
   registerStaticStyles() {

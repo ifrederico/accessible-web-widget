@@ -87,6 +87,20 @@ If you already have a toolbar or footer link for accessibility, hide the floatin
 
 `AccessibleWebWidget.instance` exposes `open()`, `close()`, and `toggle()`. They also work with the default button visible.
 
+### Remove the widget (single-page apps)
+
+`AccessibleWebWidget.instance.destroy()` takes the widget off the page as if it had never loaded: the button and panel, every option's effect on the page, and the listeners, observers, styles, and fonts the widget added. The visitor's saved settings stay. `AccessibleWebWidget.instance` is `null` afterwards.
+
+To bring the widget back, start a new one. It applies the saved settings again and becomes `AccessibleWebWidget.instance`:
+
+```js
+AccessibleWebWidget.instance?.destroy();
+// later
+new AccessibleWebWidget({ /* same options as before */ }).startAccessibleWebWidget();
+```
+
+A destroyed widget cannot be opened or started again.
+
 ### Visitors can move or hide the button
 
 The panel's header has a "more" button (three dots) beside Close. It opens two options:

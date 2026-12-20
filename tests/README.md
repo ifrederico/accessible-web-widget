@@ -27,6 +27,10 @@ Playwright smoke coverage for critical behavior.
   the old slider
 - Text to Speech tile: normal/slow/fast/off, speed persistence, legacy `true`
 - Reset: count badge and disabled state when nothing is on
+- `destroy()` (`destroy.spec.js`): removes the widget, every option's
+  effect on the page, its styles, theme variables, menu font and
+  listeners (tracked through an init script), keeps saved settings, and a
+  new widget started afterwards brings one button and the same listeners
 - options used together (`combinations.spec.js`): tiles that touch the same
   text in either order and after a reload, profiles on top of tiles, and page
   options that must not change the widget's own menu and dialogs
