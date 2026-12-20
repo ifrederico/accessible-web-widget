@@ -1882,3 +1882,47 @@ test('high-contrast themes keep the icons, the step dots and the floating button
     }).map((dot) => dot.classList.contains('active'));
   })).toEqual([true]);
 });
+
+// Shadow DOM stops page selectors, not inheritance: inherited properties on
+// <body> flow through the host into the widget unless :host resets them.
+test('inherited text styles on the page body do not reach the widget', async ({ page }) => {
+  await page.goto('index.html');
+  await page.addStyleTag({
+    content: `body {
+      text-transform: uppercase;
+      font-style: italic;
+      text-shadow: 2px 2px 2px red;
+      text-indent: 40px;
+      cursor: crosshair;
+    }`
+  });
+  await page.locator('.acc-toggle-btn').click();
+  await expect(page.locator('.acc-menu')).toBeVisible();
+
+  const seen = await page.evaluate(() => {
+    const root = document.getElementById('acc-widget-host').shadowRoot;
+    const pick = (selector) => {
+      const style = getComputedStyle(root.querySelector(selector));
+      return {
+        textTransform: style.textTransform,
+        fontStyle: style.fontStyle,
+        textShadow: style.textShadow,
+        textIndent: style.textIndent,
+        cursor: style.cursor
+      };
+    };
+    return {
+      title: pick('.acc-menu-title .acc-label'),
+      tile: pick('.acc-btn[data-key="text-scale"]'),
+      launcher: pick('.acc-toggle-btn')
+    };
+  });
+
+  for (const [name, style] of Object.entries(seen)) {
+    expect(style.textTransform, `${name} text-transform`).toBe('none');
+    expect(style.fontStyle, `${name} font-style`).toBe('normal');
+    expect(style.textShadow, `${name} text-shadow`).toBe('none');
+    expect(style.textIndent, `${name} text-indent`).toBe('0px');
+    expect(style.cursor, `${name} cursor`).not.toBe('crosshair');
+  }
+});
