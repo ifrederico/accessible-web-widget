@@ -433,6 +433,7 @@ class AccessibleWebWidget {
       'backgroundColor',
       'textColor',
       'textColorInverted',
+      'fontFamily',
       'cardBackground',
       'borderColor',
       'focusRingColor',

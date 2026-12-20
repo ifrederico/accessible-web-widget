@@ -73,7 +73,7 @@
 /* Ensure all elements inherit proper colors for accessibility */
 .acc-menu * {
   color: var(--acc-text-color);
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+  font-family: var(--acc-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif);
   padding: 0;
   margin: 0;
   line-height: 1.5 !important;
@@ -94,7 +94,7 @@
    Its name is the widget's own, so it cannot clash with a font of the
    same family on the host page. */
 .acc-menu.acc-menu-inter * {
-  font-family: "AccessibleWeb Inter", -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+  font-family: var(--acc-font-family, "AccessibleWeb Inter", -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif);
 }
 
 /* Header section */

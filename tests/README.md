@@ -20,6 +20,9 @@ Playwright smoke coverage for critical behavior.
   grid across the screen, no page scroll behind the menu, touch-only options,
   tap-driven reading guide and text magnifier
 - focus rings: none after mouse/touch, kept for keyboard
+- panel font (`theme-font.spec.js`): no `fontFamily` keeps the panel's own
+  font; a `fontFamily` the page defines with `@font-face` is used inside the
+  shadow root, from `theme` or as a top-level option
 - menu layout: header with only title and close, Language and Profiles rows
   expanding in place, one tile grid (three per row on desktop, two on narrow
   phones) with visually hidden group headings, on-state check badge
