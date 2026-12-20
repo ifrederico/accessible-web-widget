@@ -27,6 +27,10 @@ Playwright smoke coverage for critical behavior.
   the old slider
 - Text to Speech tile: normal/slow/fast/off, speed persistence, legacy `true`
 - Reset: count badge and disabled state when nothing is on
+- launcher theme (`theme.spec.js`): the default look unchanged, a light brand
+  colour with a dark `textColorInverted` on the icon and inner ring,
+  `focusRingColor` on the focus outline, and system colours winning in
+  high-contrast themes
 - options used together (`combinations.spec.js`): tiles that touch the same
   text in either order and after a reload, profiles on top of tiles, and page
   options that must not change the widget's own menu and dialogs
