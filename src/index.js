@@ -521,7 +521,7 @@ if (typeof document !== 'undefined') {
   if (document.readyState === 'complete' || document.readyState === 'interactive') {
     widgetInstance.startAccessibleWebWidget();
   } else {
-    document.addEventListener('DOMContentLoaded', () => widgetInstance.startAccessibleWebWidget());
+    document.addEventListener('DOMContentLoaded', () => widgetInstance.startAccessibleWebWidget(), { once: true });
   }
 }
 
