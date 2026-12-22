@@ -1,8 +1,12 @@
   /* Shadow DOM blocks page selectors but not inheritance: reset every
      inherited property at the host so body-level text styles (case,
-     italics, shadows, cursor...) stay out. direction is kept by spec. */
+     italics, shadows, cursor...) stay out. direction is kept by spec.
+     The reset would also let an iPhone held sideways enlarge the panel's
+     text, so text-size-adjust is set again. */
   :host {
     all: initial;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
 
   /* Base styles for the widget */
