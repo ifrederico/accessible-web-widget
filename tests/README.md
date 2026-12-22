@@ -38,6 +38,8 @@ Playwright smoke coverage for critical behavior.
   colour with a dark `textColorInverted` on the icon and inner ring,
   `focusRingColor` on the focus outline, and system colours winning in
   high-contrast themes
+- shadow host isolation: inherited text styles on the page `body` (case,
+  italics, shadow, indent, cursor) do not reach the menu or the launcher
 - options used together (`combinations.spec.js`): tiles that touch the same
   text in either order and after a reload, profiles on top of tiles, and page
   options that must not change the widget's own menu and dialogs

@@ -1,3 +1,10 @@
+  /* Shadow DOM blocks page selectors but not inheritance: reset every
+     inherited property at the host so body-level text styles (case,
+     italics, shadows, cursor...) stay out. direction is kept by spec. */
+  :host {
+    all: initial;
+  }
+
   /* Base styles for the widget */
   .acc-widget, .acc-menu {
     -webkit-user-select: none;
