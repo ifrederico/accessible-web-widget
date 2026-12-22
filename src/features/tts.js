@@ -237,7 +237,46 @@ export const ttsMethods = {
     return parts.filter(Boolean);
   },
 
-  buildSpeechQueue(text = '') {
+  /**
+   * Split a paragraph into sentences, each keeping its closing punctuation.
+   * Uses Intl.Segmenter where the browser has it (Firefox only from 125); it
+   * follows the language's rules, so it also ends sentences at CJK full stops
+   * such as `。`. Otherwise splits at whitespace after `.`, `!` or `?`.
+   * No regex lookbehind: Safari before 16.4 cannot parse one.
+   * @param {string} paragraph Text of one paragraph.
+   * @param {string} [languageCode] BCP 47 tag of the speech language.
+   * @returns {string[]} Trimmed, non-empty sentences.
+   */
+  splitIntoSentences(paragraph, languageCode) {
+    const text = String(paragraph || '');
+    if (!text) return [];
+    const Segmenter = typeof Intl !== 'undefined' ? Intl.Segmenter : undefined;
+    if (typeof Segmenter === 'function') {
+      try {
+        const segmenter = new Segmenter(languageCode || undefined, { granularity: 'sentence' });
+        const sentences = Array.from(segmenter.segment(text), (part) => part.segment.trim()).filter(Boolean);
+        if (sentences.length) return sentences;
+      } catch {
+        // An unknown language tag throws a RangeError; use the plain split.
+      }
+    }
+    // The capture group keeps each split's punctuation: [text, mark, text, mark, ..., text].
+    const pieces = text.split(/([.!?])\s+/);
+    const sentences = [];
+    for (let index = 0; index < pieces.length; index += 2) {
+      sentences.push(pieces[index] + (pieces[index + 1] || ''));
+    }
+    return sentences.filter(Boolean);
+  },
+
+  /**
+   * Turn readable text into speech chunks of at most 240 characters,
+   * breaking at paragraph and sentence boundaries where possible.
+   * @param {string} [text] Text to read, paragraphs separated by blank lines.
+   * @param {string} [languageCode] BCP 47 tag of the speech language, for sentence splitting.
+   * @returns {string[]} Up to 300 chunks in reading order.
+   */
+  buildSpeechQueue(text = '', languageCode) {
     const normalized = this.normalizeReadableText(text);
     if (!normalized) return [];
 
@@ -250,7 +289,7 @@ export const ttsMethods = {
     const queue = [];
 
     paragraphs.forEach((paragraph) => {
-      const sentences = paragraph.split(/(?<=[.!?])\s+/).filter(Boolean);
+      const sentences = this.splitIntoSentences(paragraph, languageCode);
       const sentenceList = sentences.length ? sentences : [paragraph];
       let chunk = '';
 
@@ -363,6 +402,11 @@ export const ttsMethods = {
     this.startSpeechPlayback({ restart: true });
   },
 
+  /**
+   * Build the speech queue from the cached text, or from the page's
+   * readable content, in the widget's language.
+   * @returns {boolean} Whether there is anything to read.
+   */
   ensureTtsQueue() {
     const text = this.ttsTextCache || this.getReadableContent();
     if (!text) {
@@ -371,7 +415,7 @@ export const ttsMethods = {
       return false;
     }
     this.ttsTextCache = text;
-    this.ttsQueue = this.buildSpeechQueue(text);
+    this.ttsQueue = this.buildSpeechQueue(text, this.normalizeSpeechLanguage(this.loadConfig().lang || 'en'));
     this.ttsQueueIndex = 0;
     return this.ttsQueue.length > 0;
   },
