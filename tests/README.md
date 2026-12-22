@@ -26,6 +26,13 @@ Playwright smoke coverage for critical behavior.
 - Font Size tile: 110/125/150/off, persistence, snapping a value saved by
   the old slider
 - Text to Speech tile: normal/slow/fast/off, speed persistence, legacy `true`
+- `ttsLocalVoicesOnly`: a voice on the device only, also over a configured
+  cloud voice name, and Text to Speech turned off with a message when there
+  is none; a voice name only chooses among voices of the page's language,
+  regional variants and other codes for it (nb-NO for no) included; voices
+  still loading are waited for, then the paragraph clicked last is read, and
+  nothing is read once Text to Speech is turned off; a cloud voice still
+  reads without the option
 - Reset: count badge and disabled state when nothing is on
 - launcher theme (`theme.spec.js`): the default look unchanged, a light brand
   colour with a dark `textColorInverted` on the icon and inner ring,

@@ -149,6 +149,7 @@ class AccessibleWebWidget {
     this.ttsQueueIndex = 0;
     this.ttsSessionId = 0;
     this.ttsVoice = null;
+    this.ttsVoiceWait = null;
 
 
     // Simplify layout state
@@ -402,7 +403,8 @@ class AccessibleWebWidget {
         options.ttsNativeVoiceLang.trim()
       ) ? options.ttsNativeVoiceLang.trim() : '',
       rate: options.ttsRate,
-      pitch: options.ttsPitch
+      pitch: options.ttsPitch,
+      localVoicesOnly: options.ttsLocalVoicesOnly === true
     };
 
     if (this.options.offset) {
