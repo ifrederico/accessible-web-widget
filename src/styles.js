@@ -185,6 +185,7 @@ export const styleMethods = {
       '--acc-bg-color': this.widgetTheme.backgroundColor,
       '--acc-text-color': this.widgetTheme.textColor,
       '--acc-text-color-inverted': this.widgetTheme.textColorInverted,
+      '--acc-font-family': this.widgetTheme.fontFamily,
       '--acc-card-bg': this.widgetTheme.cardBackground,
       '--acc-border-color': this.widgetTheme.borderColor,
       '--acc-focus-ring-color': this.widgetTheme.focusRingColor,
