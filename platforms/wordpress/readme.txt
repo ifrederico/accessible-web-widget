@@ -57,7 +57,7 @@ The bundled JavaScript is built from public, human-readable source code:
 == Changelog ==
 
 = 1.8.2 =
-* Fixed the widget not loading at all in Safari and on iPhones and iPads older than version 16.4: no button and no menu. Thanks to @schlch for the fix.
+* Fixed the widget not loading at all (no button and no menu) in Safari older than 16.4, and on iPhones and iPads with iOS older than 16.4. Thanks to @schlch for the fix.
 * Text styles a theme sets on the whole page, such as all capitals or italics, no longer change the look of the accessibility menu or its button. Thanks to @schlch for the fix.
 
 = 1.8.1 =
