@@ -23,6 +23,9 @@ Playwright smoke coverage for critical behavior.
 - menu layout: header with only title and close, Language and Profiles rows
   expanding in place, one tile grid (three per row on desktop, two on narrow
   phones) with visually hidden group headings, on-state check badge
+- on-state and muted colours (`theme-colors.spec.js`): without `activeColor`
+  options that are on keep the brand colour; `activeColor` draws them; notes
+  and secondary text stay readable on a dark card
 - Font Size tile: 110/125/150/off, persistence, snapping a value saved by
   the old slider
 - Text to Speech tile: normal/slow/fast/off, speed persistence, legacy `true`
