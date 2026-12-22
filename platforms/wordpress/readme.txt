@@ -4,7 +4,7 @@ Tags: accessibility, a11y, widget, contrast, text-to-speech
 Requires at least: 5.0
 Tested up to: 7.1
 Requires PHP: 7.2
-Stable tag: 1.8.1
+Stable tag: 1.8.2
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -55,6 +55,10 @@ The bundled JavaScript is built from public, human-readable source code:
 1. The Handrail panel open on a page — accessibility profiles, text-to-speech, and text controls.
 
 == Changelog ==
+
+= 1.8.2 =
+* Fixed the widget not loading at all in Safari and on iPhones and iPads older than version 16.4: no button and no menu. Thanks to @schlch for the fix.
+* Text styles a theme sets on the whole page, such as all capitals or italics, no longer change the look of the accessibility menu or its button. Thanks to @schlch for the fix.
 
 = 1.8.1 =
 * Fixed the accessibility menu closing immediately when opened from the keyboard skip link or a page button that calls AccessibleWebWidget.instance.open(). Clicking outside the open menu still closes it. Thanks to @schlch for the fix.

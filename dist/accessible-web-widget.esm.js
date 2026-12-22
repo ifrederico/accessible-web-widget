@@ -1,5 +1,5 @@
 /*!
- * AccessibleWeb Widget v1.8.1
+ * AccessibleWeb Widget v1.8.2
  * https://github.com/ifrederico/accessible-web-widget
  *
  * Copyright (c) 2025 ifrederico
@@ -185,6 +185,7 @@ const TRANSLATIONS = {
         "Text to Speech": "Text to Speech",
         "Text to Speech On": "Text to Speech On",
         "Text to Speech Off": "Text to Speech Off",
+        "No voice for this language is installed on this device": "No voice for this language is installed on this device",
         "Simplify Layout": "Simplify Layout",
         "Speech": "Speech",
         "Text": "Text",
@@ -296,6 +297,7 @@ const TRANSLATIONS = {
         "Text to Speech": "Texto para Fala",
         "Text to Speech On": "Texto para Fala Ativado",
         "Text to Speech Off": "Texto para Fala Desativado",
+        "No voice for this language is installed on this device": "Nenhuma voz para este idioma está instalada neste dispositivo",
         "Simplify Layout": "Simplificar Layout",
         "Speech": "Fala",
         "Text": "Texto",
@@ -407,6 +409,7 @@ const TRANSLATIONS = {
         "Text to Speech": "Sintesi Vocale",
         "Text to Speech On": "Sintesi Vocale Attiva",
         "Text to Speech Off": "Sintesi Vocale Disattiva",
+        "No voice for this language is installed on this device": "Nessuna voce per questa lingua è installata su questo dispositivo",
         "Simplify Layout": "Semplifica Layout",
         "Speech": "Voce",
         "Text": "Testo",
@@ -518,6 +521,7 @@ const TRANSLATIONS = {
         "Text to Speech": "Synthèse Vocale",
         "Text to Speech On": "Synthèse Vocale Activée",
         "Text to Speech Off": "Synthèse Vocale Désactivée",
+        "No voice for this language is installed on this device": "Aucune voix pour cette langue n'est installée sur cet appareil",
         "Simplify Layout": "Simplifier la Mise en Page",
         "Speech": "Voix",
         "Text": "Texte",
@@ -629,6 +633,7 @@ const TRANSLATIONS = {
         "Text to Speech": "Sprachausgabe",
         "Text to Speech On": "Sprachausgabe Ein",
         "Text to Speech Off": "Sprachausgabe Aus",
+        "No voice for this language is installed on this device": "Für diese Sprache ist auf diesem Gerät keine Stimme installiert",
         "Simplify Layout": "Layout vereinfachen",
         "Speech": "Sprachausgabe",
         "Text": "Text",
@@ -740,6 +745,7 @@ const TRANSLATIONS = {
         "Text to Speech": "Texto a voz",
         "Text to Speech On": "Texto a Voz Activado",
         "Text to Speech Off": "Texto a Voz Desactivado",
+        "No voice for this language is installed on this device": "No hay ninguna voz instalada para este idioma en este dispositivo",
         "Simplify Layout": "Simplificar diseño",
         "Speech": "Voz",
         "Text": "Texto",
@@ -851,6 +857,7 @@ const TRANSLATIONS = {
         "Text to Speech": "Озвучивание",
         "Text to Speech On": "Озвучивание Включено",
         "Text to Speech Off": "Озвучивание Выключено",
+        "No voice for this language is installed on this device": "На этом устройстве не установлен голос для этого языка",
         "Simplify Layout": "Упростить макет",
         "Speech": "Речь",
         "Text": "Текст",
@@ -962,6 +969,7 @@ const TRANSLATIONS = {
         "Text to Speech": "Czytanie Tekstu",
         "Text to Speech On": "Czytanie Tekstu Włączone",
         "Text to Speech Off": "Czytanie Tekstu Wyłączone",
+        "No voice for this language is installed on this device": "Na tym urządzeniu nie ma zainstalowanego głosu dla tego języka",
         "Simplify Layout": "Uprość Układ",
         "Speech": "Mowa",
         "Text": "Tekst",
@@ -1073,6 +1081,7 @@ const TRANSLATIONS = {
         "Text to Speech": "Citire Vocală",
         "Text to Speech On": "Citire Vocală Pornită",
         "Text to Speech Off": "Citire Vocală Oprită",
+        "No voice for this language is installed on this device": "Nicio voce pentru această limbă nu este instalată pe acest dispozitiv",
         "Simplify Layout": "Simplificare Aspect",
         "Speech": "Voce",
         "Text": "Text",
@@ -1184,6 +1193,7 @@ const TRANSLATIONS = {
         "Text to Speech": "Tekst naar Spraak",
         "Text to Speech On": "Tekst naar Spraak Aan",
         "Text to Speech Off": "Tekst naar Spraak Uit",
+        "No voice for this language is installed on this device": "Er is op dit apparaat geen stem voor deze taal geïnstalleerd",
         "Simplify Layout": "Layout vereenvoudigen",
         "Speech": "Spraak",
         "Text": "Tekst",
@@ -1295,6 +1305,7 @@ const TRANSLATIONS = {
         "Text to Speech": "Озвучування",
         "Text to Speech On": "Озвучування Увімкнено",
         "Text to Speech Off": "Озвучування Вимкнено",
+        "No voice for this language is installed on this device": "На цьому пристрої не встановлено голос для цієї мови",
         "Simplify Layout": "Спростити макет",
         "Speech": "Мовлення",
         "Text": "Текст",
@@ -1406,6 +1417,7 @@ const TRANSLATIONS = {
         "Text to Speech": "تحويل النص إلى كلام",
         "Text to Speech On": "تحويل النص إلى كلام مفعّل",
         "Text to Speech Off": "تحويل النص إلى كلام معطّل",
+        "No voice for this language is installed on this device": "لا يوجد صوت مثبّت لهذه اللغة على هذا الجهاز",
         "Simplify Layout": "تبسيط التخطيط",
         "Speech": "الكلام",
         "Text": "النص",
@@ -1517,6 +1529,7 @@ const TRANSLATIONS = {
         "Text to Speech": "הקראת טקסט",
         "Text to Speech On": "הקראת טקסט פועלת",
         "Text to Speech Off": "הקראת טקסט כבויה",
+        "No voice for this language is installed on this device": "אין במכשיר זה קול מותקן לשפה זו",
         "Simplify Layout": "פישוט הפריסה",
         "Speech": "דיבור",
         "Text": "טקסט",
@@ -1628,6 +1641,7 @@ const TRANSLATIONS = {
         "Text to Speech": "Text till tal",
         "Text to Speech On": "Text till tal på",
         "Text to Speech Off": "Text till tal av",
+        "No voice for this language is installed on this device": "Ingen röst för det här språket är installerad på den här enheten",
         "Simplify Layout": "Förenkla layout",
         "Speech": "Tal",
         "Text": "Text",
@@ -1739,6 +1753,7 @@ const TRANSLATIONS = {
         "Text to Speech": "Tekst til tale",
         "Text to Speech On": "Tekst til tale slået til",
         "Text to Speech Off": "Tekst til tale slået fra",
+        "No voice for this language is installed on this device": "Der er ingen stemme til dette sprog installeret på denne enhed",
         "Simplify Layout": "Forenkl layout",
         "Speech": "Tale",
         "Text": "Tekst",
@@ -1850,6 +1865,7 @@ const TRANSLATIONS = {
         "Text to Speech": "Text a veu",
         "Text to Speech On": "Text a veu activat",
         "Text to Speech Off": "Text a veu desactivat",
+        "No voice for this language is installed on this device": "No hi ha cap veu instal·lada per a aquest idioma en aquest dispositiu",
         "Simplify Layout": "Simplifica el disseny",
         "Speech": "Veu",
         "Text": "Text",
@@ -1961,6 +1977,7 @@ const TRANSLATIONS = {
         "Text to Speech": "Besedilo v govor",
         "Text to Speech On": "Besedilo v govor vklopljeno",
         "Text to Speech Off": "Besedilo v govor izklopljeno",
+        "No voice for this language is installed on this device": "Za ta jezik v tej napravi ni nameščenega glasu",
         "Simplify Layout": "Poenostavi postavitev",
         "Speech": "Govor",
         "Text": "Besedilo",
@@ -2072,6 +2089,7 @@ const TRANSLATIONS = {
         "Text to Speech": "Teksta nolasīšana",
         "Text to Speech On": "Teksta nolasīšana ieslēgta",
         "Text to Speech Off": "Teksta nolasīšana izslēgta",
+        "No voice for this language is installed on this device": "Šajā ierīcē šai valodai nav instalētas balss",
         "Simplify Layout": "Vienkāršot izkārtojumu",
         "Speech": "Runa",
         "Text": "Teksts",
@@ -2183,6 +2201,7 @@ const TRANSLATIONS = {
         "Text to Speech": "Κείμενο σε ομιλία",
         "Text to Speech On": "Κείμενο σε ομιλία ενεργό",
         "Text to Speech Off": "Κείμενο σε ομιλία ανενεργό",
+        "No voice for this language is installed on this device": "Δεν υπάρχει εγκατεστημένη φωνή για αυτή τη γλώσσα σε αυτή τη συσκευή",
         "Simplify Layout": "Απλοποίηση διάταξης",
         "Speech": "Ομιλία",
         "Text": "Κείμενο",
@@ -2294,6 +2313,7 @@ const TRANSLATIONS = {
         "Text to Speech": "ტექსტის გახმოვანება",
         "Text to Speech On": "ტექსტის გახმოვანება ჩართულია",
         "Text to Speech Off": "ტექსტის გახმოვანება გამორთულია",
+        "No voice for this language is installed on this device": "ამ მოწყობილობაზე ამ ენისთვის ხმა არ არის დაინსტალირებული",
         "Simplify Layout": "განლაგების გამარტივება",
         "Speech": "მეტყველება",
         "Text": "ტექსტი",
@@ -2405,6 +2425,7 @@ const TRANSLATIONS = {
         "Text to Speech": "ጽሑፍ ወደ ንግግር",
         "Text to Speech On": "ጽሑፍ ወደ ንግግር በርቷል",
         "Text to Speech Off": "ጽሑፍ ወደ ንግግር ጠፍቷል",
+        "No voice for this language is installed on this device": "በዚህ መሣሪያ ላይ ለዚህ ቋንቋ የተጫነ ድምፅ የለም",
         "Simplify Layout": "አቀማመጥን አቃልል",
         "Speech": "ንግግር",
         "Text": "ጽሑፍ",
@@ -2516,6 +2537,7 @@ const TRANSLATIONS = {
         "Text to Speech": "Четене на глас",
         "Text to Speech On": "Четене на глас: включено",
         "Text to Speech Off": "Четене на глас: изключено",
+        "No voice for this language is installed on this device": "На това устройство няма инсталиран глас за този език",
         "Simplify Layout": "Опростяване на изгледа",
         "Speech": "Говор",
         "Text": "Текст",
@@ -2627,6 +2649,7 @@ const TRANSLATIONS = {
         "Text to Speech": "টেক্সট টু স্পিচ",
         "Text to Speech On": "টেক্সট টু স্পিচ চালু",
         "Text to Speech Off": "টেক্সট টু স্পিচ বন্ধ",
+        "No voice for this language is installed on this device": "এই ডিভাইসে এই ভাষার জন্য কোনো ভয়েস ইনস্টল করা নেই",
         "Simplify Layout": "লেআউট সরল করুন",
         "Speech": "স্পিচ",
         "Text": "টেক্সট",
@@ -2738,6 +2761,7 @@ const TRANSLATIONS = {
         "Text to Speech": "Předčítání textu",
         "Text to Speech On": "Předčítání textu zapnuto",
         "Text to Speech Off": "Předčítání textu vypnuto",
+        "No voice for this language is installed on this device": "Pro tento jazyk není v tomto zařízení nainstalován žádný hlas",
         "Simplify Layout": "Zjednodušit rozložení",
         "Speech": "Řeč",
         "Text": "Text",
@@ -2849,6 +2873,7 @@ const TRANSLATIONS = {
         "Text to Speech": "متن به گفتار",
         "Text to Speech On": "متن به گفتار روشن",
         "Text to Speech Off": "متن به گفتار خاموش",
+        "No voice for this language is installed on this device": "هیچ صدایی برای این زبان روی این دستگاه نصب نشده است",
         "Simplify Layout": "ساده‌سازی چیدمان",
         "Speech": "گفتار",
         "Text": "متن",
@@ -2960,6 +2985,7 @@ const TRANSLATIONS = {
         "Text to Speech": "Tekstistä puheeksi",
         "Text to Speech On": "Tekstistä puheeksi käytössä",
         "Text to Speech Off": "Tekstistä puheeksi pois käytöstä",
+        "No voice for this language is installed on this device": "Tälle kielelle ei ole asennettu ääntä tähän laitteeseen",
         "Simplify Layout": "Yksinkertaista asettelu",
         "Speech": "Puhe",
         "Text": "Teksti",
@@ -3071,6 +3097,7 @@ const TRANSLATIONS = {
         "Text to Speech": "Text to Speech",
         "Text to Speech On": "Naka-on ang Text to Speech",
         "Text to Speech Off": "Naka-off ang Text to Speech",
+        "No voice for this language is installed on this device": "Walang naka-install na boses para sa wikang ito sa device na ito",
         "Simplify Layout": "Pasimplehin ang Layout",
         "Speech": "Pagsasalita",
         "Text": "Teksto",
@@ -3182,6 +3209,7 @@ const TRANSLATIONS = {
         "Text to Speech": "टेक्स्ट-टू-स्पीच",
         "Text to Speech On": "टेक्स्ट-टू-स्पीच चालू",
         "Text to Speech Off": "टेक्स्ट-टू-स्पीच बंद",
+        "No voice for this language is installed on this device": "इस डिवाइस पर इस भाषा के लिए कोई आवाज़ इंस्टॉल नहीं है",
         "Simplify Layout": "लेआउट सरल करें",
         "Speech": "स्पीच",
         "Text": "टेक्स्ट",
@@ -3293,6 +3321,7 @@ const TRANSLATIONS = {
         "Text to Speech": "Tekst u govor",
         "Text to Speech On": "Tekst u govor uključen",
         "Text to Speech Off": "Tekst u govor isključen",
+        "No voice for this language is installed on this device": "Za ovaj jezik na ovom uređaju nije instaliran nijedan glas",
         "Simplify Layout": "Pojednostavi prikaz",
         "Speech": "Govor",
         "Text": "Tekst",
@@ -3404,6 +3433,7 @@ const TRANSLATIONS = {
         "Text to Speech": "Szövegfelolvasás",
         "Text to Speech On": "Szövegfelolvasás bekapcsolva",
         "Text to Speech Off": "Szövegfelolvasás kikapcsolva",
+        "No voice for this language is installed on this device": "Ezen az eszközön nincs telepítve hang ehhez a nyelvhez",
         "Simplify Layout": "Elrendezés egyszerűsítése",
         "Speech": "Beszéd",
         "Text": "Szöveg",
@@ -3515,6 +3545,7 @@ const TRANSLATIONS = {
         "Text to Speech": "Teks ke Ucapan",
         "Text to Speech On": "Teks ke Ucapan Aktif",
         "Text to Speech Off": "Teks ke Ucapan Nonaktif",
+        "No voice for this language is installed on this device": "Tidak ada suara untuk bahasa ini yang terpasang di perangkat ini",
         "Simplify Layout": "Sederhanakan Tata Letak",
         "Speech": "Ucapan",
         "Text": "Teks",
@@ -3626,6 +3657,7 @@ const TRANSLATIONS = {
         "Text to Speech": "テキスト読み上げ",
         "Text to Speech On": "テキスト読み上げオン",
         "Text to Speech Off": "テキスト読み上げオフ",
+        "No voice for this language is installed on this device": "この端末にはこの言語の音声がインストールされていません",
         "Simplify Layout": "レイアウトを簡素化",
         "Speech": "音声",
         "Text": "テキスト",
@@ -3737,6 +3769,7 @@ const TRANSLATIONS = {
         "Text to Speech": "ಪಠ್ಯದಿಂದ ಧ್ವನಿ",
         "Text to Speech On": "ಪಠ್ಯದಿಂದ ಧ್ವನಿ ಆನ್",
         "Text to Speech Off": "ಪಠ್ಯದಿಂದ ಧ್ವನಿ ಆಫ್",
+        "No voice for this language is installed on this device": "ಈ ಸಾಧನದಲ್ಲಿ ಈ ಭಾಷೆಗೆ ಯಾವುದೇ ಧ್ವನಿ ಸ್ಥಾಪಿಸಲಾಗಿಲ್ಲ",
         "Simplify Layout": "ವಿನ್ಯಾಸ ಸರಳಗೊಳಿಸಿ",
         "Speech": "ಧ್ವನಿ",
         "Text": "ಪಠ್ಯ",
@@ -3848,6 +3881,7 @@ const TRANSLATIONS = {
         "Text to Speech": "텍스트 음성 변환",
         "Text to Speech On": "텍스트 음성 변환 켜짐",
         "Text to Speech Off": "텍스트 음성 변환 꺼짐",
+        "No voice for this language is installed on this device": "이 기기에 이 언어의 음성이 설치되어 있지 않습니다",
         "Simplify Layout": "레이아웃 단순화",
         "Speech": "음성",
         "Text": "텍스트",
@@ -3959,6 +3993,7 @@ const TRANSLATIONS = {
         "Text to Speech": "Xwendina bi Deng",
         "Text to Speech On": "Xwendina bi Deng Vekirî",
         "Text to Speech Off": "Xwendina bi Deng Girtî",
+        "No voice for this language is installed on this device": "Li ser vê cîhazê ji bo vê zimanî tu deng nehatiye sazkirin",
         "Simplify Layout": "Rûpelê Sade Bike",
         "Speech": "Axaftin",
         "Text": "Nivîs",
@@ -4070,6 +4105,7 @@ const TRANSLATIONS = {
         "Text to Speech": "Virliesfunktioun",
         "Text to Speech On": "Virliesfunktioun un",
         "Text to Speech Off": "Virliesfunktioun aus",
+        "No voice for this language is installed on this device": "Fir dës Sprooch ass op dësem Apparat keng Stëmm installéiert",
         "Simplify Layout": "Layout vereinfachen",
         "Speech": "Virliesen",
         "Text": "Text",
@@ -4181,6 +4217,7 @@ const TRANSLATIONS = {
         "Text to Speech": "എഴുത്ത് സംസാരമാക്കൽ",
         "Text to Speech On": "എഴുത്ത് സംസാരമാക്കൽ ഓൺ",
         "Text to Speech Off": "എഴുത്ത് സംസാരമാക്കൽ ഓഫ്",
+        "No voice for this language is installed on this device": "ഈ ഉപകരണത്തിൽ ഈ ഭാഷയ്ക്കുള്ള ശബ്ദം ഇൻസ്റ്റാൾ ചെയ്തിട്ടില്ല",
         "Simplify Layout": "ലേഔട്ട് ലളിതമാക്കുക",
         "Speech": "സംസാരം",
         "Text": "ടെക്സ്റ്റ്",
@@ -4292,6 +4329,7 @@ const TRANSLATIONS = {
         "Text to Speech": "Дуут унших",
         "Text to Speech On": "Дуут унших асаалттай",
         "Text to Speech Off": "Дуут унших унтраалттай",
+        "No voice for this language is installed on this device": "Энэ төхөөрөмж дээр энэ хэлний дуу хоолой суулгаагүй байна",
         "Simplify Layout": "Хуудсыг хялбарчлах",
         "Speech": "Яриа",
         "Text": "Текст",
@@ -4403,6 +4441,7 @@ const TRANSLATIONS = {
         "Text to Speech": "Teks ke Pertuturan",
         "Text to Speech On": "Teks ke Pertuturan Dihidupkan",
         "Text to Speech Off": "Teks ke Pertuturan Dimatikan",
+        "No voice for this language is installed on this device": "Tiada suara untuk bahasa ini dipasang pada peranti ini",
         "Simplify Layout": "Ringkaskan Susun Atur",
         "Speech": "Pertuturan",
         "Text": "Teks",
@@ -4514,6 +4553,7 @@ const TRANSLATIONS = {
         "Text to Speech": "စာသားမှ အသံထွက်",
         "Text to Speech On": "စာသားမှ အသံထွက် ဖွင့်ထားသည်",
         "Text to Speech Off": "စာသားမှ အသံထွက် ပိတ်ထားသည်",
+        "No voice for this language is installed on this device": "ဤစက်ပစ္စည်းတွင် ဤဘာသာစကားအတွက် အသံ ထည့်သွင်းထားခြင်း မရှိပါ",
         "Simplify Layout": "အပြင်အဆင် ရိုးရှင်းစေရန်",
         "Speech": "အသံထွက်",
         "Text": "စာသား",
@@ -4625,6 +4665,7 @@ const TRANSLATIONS = {
         "Text to Speech": "Opplesing",
         "Text to Speech On": "Opplesing på",
         "Text to Speech Off": "Opplesing av",
+        "No voice for this language is installed on this device": "Ingen stemme for dette språket er installert på denne enheten",
         "Simplify Layout": "Forenkle oppsett",
         "Speech": "Tale",
         "Text": "Tekst",
@@ -4736,6 +4777,7 @@ const TRANSLATIONS = {
         "Text to Speech": "ਲਿਖਤ ਤੋਂ ਬੋਲੀ",
         "Text to Speech On": "ਲਿਖਤ ਤੋਂ ਬੋਲੀ ਚਾਲੂ",
         "Text to Speech Off": "ਲਿਖਤ ਤੋਂ ਬੋਲੀ ਬੰਦ",
+        "No voice for this language is installed on this device": "ਇਸ ਡਿਵਾਈਸ 'ਤੇ ਇਸ ਭਾਸ਼ਾ ਲਈ ਕੋਈ ਅਵਾਜ਼ ਇੰਸਟਾਲ ਨਹੀਂ ਹੈ",
         "Simplify Layout": "ਲੇਆਉਟ ਸਰਲ ਕਰੋ",
         "Speech": "ਬੋਲੀ",
         "Text": "ਲਿਖਤ",
@@ -4847,6 +4889,7 @@ const TRANSLATIONS = {
         "Text to Speech": "පෙළින් කථනය",
         "Text to Speech On": "පෙළින් කථනය සක්‍රීයයි",
         "Text to Speech Off": "පෙළින් කථනය අක්‍රීයයි",
+        "No voice for this language is installed on this device": "මෙම උපාංගයේ මෙම භාෂාව සඳහා හඬක් ස්ථාපනය කර නැත",
         "Simplify Layout": "පිරිසැලසුම සරල කරන්න",
         "Speech": "කථනය",
         "Text": "පෙළ",
@@ -4958,6 +5001,7 @@ const TRANSLATIONS = {
         "Text to Speech": "Prevod textu na reč",
         "Text to Speech On": "Prevod textu na reč zapnutý",
         "Text to Speech Off": "Prevod textu na reč vypnutý",
+        "No voice for this language is installed on this device": "Pre tento jazyk nie je v tomto zariadení nainštalovaný žiadny hlas",
         "Simplify Layout": "Zjednodušiť rozloženie",
         "Speech": "Reč",
         "Text": "Text",
@@ -5069,6 +5113,7 @@ const TRANSLATIONS = {
         "Text to Speech": "Текст у говор",
         "Text to Speech On": "Текст у говор укључен",
         "Text to Speech Off": "Текст у говор искључен",
+        "No voice for this language is installed on this device": "За овај језик на овом уређају није инсталиран ниједан глас",
         "Simplify Layout": "Поједностави распоред",
         "Speech": "Говор",
         "Text": "Текст",
@@ -5180,6 +5225,7 @@ const TRANSLATIONS = {
         "Text to Speech": "Kusoma kwa Sauti",
         "Text to Speech On": "Kusoma kwa Sauti Kumewashwa",
         "Text to Speech Off": "Kusoma kwa Sauti Kumezimwa",
+        "No voice for this language is installed on this device": "Hakuna sauti ya lugha hii iliyosakinishwa kwenye kifaa hiki",
         "Simplify Layout": "Rahisisha Mpangilio",
         "Speech": "Sauti",
         "Text": "Maandishi",
@@ -5291,6 +5337,7 @@ const TRANSLATIONS = {
         "Text to Speech": "உரையிலிருந்து பேச்சு",
         "Text to Speech On": "உரையிலிருந்து பேச்சு இயக்கப்பட்டது",
         "Text to Speech Off": "உரையிலிருந்து பேச்சு முடக்கப்பட்டது",
+        "No voice for this language is installed on this device": "இந்தச் சாதனத்தில் இந்த மொழிக்கான குரல் நிறுவப்படவில்லை",
         "Simplify Layout": "தளவமைப்பை எளிமையாக்கு",
         "Speech": "பேச்சு",
         "Text": "உரை",
@@ -5402,6 +5449,7 @@ const TRANSLATIONS = {
         "Text to Speech": "వచనం నుండి ప్రసంగం",
         "Text to Speech On": "వచనం నుండి ప్రసంగం ఆన్",
         "Text to Speech Off": "వచనం నుండి ప్రసంగం ఆఫ్",
+        "No voice for this language is installed on this device": "ఈ పరికరంలో ఈ భాషకు వాయిస్ ఇన్‌స్టాల్ చేయబడలేదు",
         "Simplify Layout": "లేఅవుట్‌ను సరళీకరించండి",
         "Speech": "ప్రసంగం",
         "Text": "వచనం",
@@ -5513,6 +5561,7 @@ const TRANSLATIONS = {
         "Text to Speech": "อ่านออกเสียง",
         "Text to Speech On": "เปิดการอ่านออกเสียง",
         "Text to Speech Off": "ปิดการอ่านออกเสียง",
+        "No voice for this language is installed on this device": "ไม่มีเสียงสำหรับภาษานี้ติดตั้งอยู่ในอุปกรณ์นี้",
         "Simplify Layout": "ปรับหน้าให้เรียบง่าย",
         "Speech": "เสียงพูด",
         "Text": "ข้อความ",
@@ -5624,6 +5673,7 @@ const TRANSLATIONS = {
         "Text to Speech": "Metin Okuma",
         "Text to Speech On": "Metin Okuma Açık",
         "Text to Speech Off": "Metin Okuma Kapalı",
+        "No voice for this language is installed on this device": "Bu cihazda bu dil için yüklü bir ses yok",
         "Simplify Layout": "Düzeni Sadeleştir",
         "Speech": "Konuşma",
         "Text": "Metin",
@@ -5735,6 +5785,7 @@ const TRANSLATIONS = {
         "Text to Speech": "متن سے تقریر",
         "Text to Speech On": "متن سے تقریر آن",
         "Text to Speech Off": "متن سے تقریر آف",
+        "No voice for this language is installed on this device": "اس ڈیوائس پر اس زبان کے لیے کوئی آواز انسٹال نہیں ہے",
         "Simplify Layout": "خاکہ سادہ بنائیں",
         "Speech": "تقریر",
         "Text": "متن",
@@ -5846,6 +5897,7 @@ const TRANSLATIONS = {
         "Text to Speech": "Đọc thành tiếng",
         "Text to Speech On": "Đã bật đọc thành tiếng",
         "Text to Speech Off": "Đã tắt đọc thành tiếng",
+        "No voice for this language is installed on this device": "Thiết bị này chưa cài đặt giọng nói cho ngôn ngữ này",
         "Simplify Layout": "Đơn giản hóa bố cục",
         "Speech": "Giọng nói",
         "Text": "Văn bản",
@@ -5957,6 +6009,7 @@ const TRANSLATIONS = {
         "Text to Speech": "文本转语音",
         "Text to Speech On": "文本转语音已开启",
         "Text to Speech Off": "文本转语音已关闭",
+        "No voice for this language is installed on this device": "此设备上未安装该语言的语音",
         "Simplify Layout": "简化布局",
         "Speech": "语音",
         "Text": "文本",
@@ -6068,6 +6121,7 @@ const TRANSLATIONS = {
         "Text to Speech": "文字轉語音",
         "Text to Speech On": "文字轉語音已開啟",
         "Text to Speech Off": "文字轉語音已關閉",
+        "No voice for this language is installed on this device": "此裝置上未安裝此語言的語音",
         "Simplify Layout": "簡化版面",
         "Speech": "語音",
         "Text": "文字",
@@ -6542,7 +6596,7 @@ const stateMethods = {
 
 var menuCSS = "/* Base styles */\n.acc-menu {\n  position: fixed;\n  left: var(--acc-menu-inline-gap, 12px);\n  top: var(--acc-menu-block-gap, 12px);\n  bottom: var(--acc-menu-block-gap, 12px);\n  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);\n  opacity: 1;\n  transition: 0.3s;\n  z-index: var(--acc-widget-z-index, 100000);\n  overflow: hidden;\n  /* The primary color shows through the content margins, framing the body\n     like a gate: header across the top, posts down both sides. It goes a\n     little darker toward the bottom. The shade is laid over the colour,\n     so it follows any theme, and the lightest point is the primary\n     colour itself, so the title and the footer links read as well as\n     before or better. The header and footer are see-through to show it\n     as one run. */\n  background: var(--acc-primary-color);\n  background-image: linear-gradient(180deg, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0.32) calc(var(--acc-menu-header-height) + 1.75rem), rgba(0, 0, 0, 0.32) 100%);\n  /* Wide enough for three tiles whose longest English labels stay on one\n     line. */\n  width: min(456px, calc(100vw - (var(--acc-menu-inline-gap, 12px) * 2)));\n  display: flex;\n  flex-direction: column;\n  line-height: 1.5;\n  font-size: 16px;\n  height: auto;\n  letter-spacing: 0.015em;\n  word-spacing: normal;\n  color: var(--acc-text-color);\n  --acc-content-inline-padding: 20px;\n  /* Theme headerHeight, capped on small screens by the media queries. */\n  --acc-menu-header-height: var(--acc-header-height);\n  --acc-menu-inline-gap: 8px;\n  /* Text sizes. Title 17; rows and buttons 15; tile labels and small\n     print 13. The search field stays 16 so phones do not zoom in on it,\n     and the Reset count is 12.\n     Two weights. Semibold (600): the title and the name of anything you\n     press. Regular (400): everything else, including values, notes and\n     the choices in a list, picked or not. */\n  /* One hover look for the whole menu: a grey fill, mixed from the\n     theme's hover colour. It is a step darker than the panel background,\n     so a hovered white tile stands out from both the white it was and\n     the grey around it. Grey tiles that sit on a white card go darker\n     still. */\n  --acc-hover-tint: #e7eaee;\n  --acc-hover-tint-strong: #dfe3e8;\n  --acc-menu-block-gap: var(--acc-menu-inline-gap);\n  /* Round at the top, where the blue header is; nearly straight at the\n     bottom, where the light footer sits. */\n  border-radius: 1.75rem 1.75rem 0.75rem 0.75rem;\n  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.2);\n  /* Clear notches and the home indicator when the host page opts into\n     edge-to-edge layout (viewport-fit=cover); env() is 0 everywhere else. */\n  margin: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);\n}\n\n/* Dragging the panel's fixed chrome must not scroll the page behind it.\n   Scrolling areas (options, language list) are deliberately left out so\n   they keep panning; pinch-zoom stays available everywhere. */\n.acc-menu-header,\n.acc-footer {\n  touch-action: pinch-zoom;\n}\n\n/* The dialog receives programmatic focus on open (tabindex=\"-1\", never\n   Tab-reachable); a focus ring around the whole panel would be noise. */\n.acc-menu:focus {\n  outline: none;\n}\n\n/* Ensure all elements inherit proper colors for accessibility */\n.acc-menu * {\n  color: var(--acc-text-color);\n  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;\n  padding: 0;\n  margin: 0;\n  line-height: 1.5 !important;\n  letter-spacing: normal !important;\n  /* Letter Spacing widens the gaps between words on the page; the menu\n     keeps its own. */\n  word-spacing: normal !important;\n}\n\n/* The icons are drawn as lines in the colour of their <svg>. The rule\n   above gives every element the text colour, the shapes inside an icon\n   too; they take the icon's colour back here. */\n.acc-menu svg * {\n  color: inherit;\n}\n\n/* The menu's own font, once it is registered (see ensureMenuFontLoaded).\n   Its name is the widget's own, so it cannot clash with a font of the\n   same family on the host page. */\n.acc-menu.acc-menu-inter * {\n  font-family: \"AccessibleWeb Inter\", -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;\n}\n\n/* Header section */\n.acc-menu-header {\n  flex-shrink: 0;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  padding: 0 var(--acc-content-inline-padding);\n  height: var(--acc-menu-header-height);\n  font-weight: 600 !important;\n  background-color: transparent !important;\n}\n\n.acc-menu-title {\n  display: flex;\n  align-items: center;\n  min-width: 0;\n  font-size: 17px !important;\n  color: var(--acc-text-color-inverted) !important;\n  font-weight: 600;\n}\n\n.acc-menu-title .acc-label {\n  color: var(--acc-text-color-inverted) !important;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n\n.acc-menu-close,\n.acc-menu-more {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  width: 36px;\n  height: 36px;\n  padding: 0;\n  border: none;\n  border-radius: 50%;\n  background: transparent;\n  cursor: pointer;\n  transition: background-color 0.2s ease;\n}\n\n@media (hover: hover) {\n  .acc-menu-close:hover,\n  .acc-menu-more:hover {\n    background-color: rgba(255, 255, 255, 0.18);\n  }\n}\n\n.acc-menu-more[aria-expanded=\"true\"] {\n  background-color: rgba(255, 255, 255, 0.24);\n}\n\n.acc-menu-close:focus-visible,\n.acc-menu-more:focus-visible {\n  outline: 2px solid var(--acc-text-color-inverted);\n  outline-offset: 1px;\n}\n\n.acc-menu-header .acc-menu-close svg,\n.acc-menu-header .acc-menu-more svg {\n  fill: var(--acc-text-color-inverted) !important;\n  color: var(--acc-text-color-inverted) !important;\n  width: 24px !important;\n  height: 24px !important;\n  min-width: 24px !important;\n  min-height: 24px !important;\n  max-width: 24px !important;\n  max-height: 24px !important;\n}\n\n.acc-header-back {\n  display: flex;\n  align-items: center;\n}\n\n.acc-back-btn {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  background: transparent;\n  border: none;\n  padding: 8px;\n  cursor: pointer;\n  font-size: 16px;\n  font-weight: 600;\n  color: var(--acc-text-color-inverted) !important;\n  transition: background-color 0.2s ease;\n  border-radius: 4px;\n  visibility: hidden;\n}\n\n.acc-back-btn > span {\n  color: var(--acc-text-color-inverted) !important;\n}\n\n.acc-back-btn.visible {\n  visibility: visible;\n}\n\n.acc-back-btn:hover {\n  background-color: rgba(255, 255, 255, 0.18);\n}\n\n.acc-back-btn:focus {\n  outline: 2px solid var(--acc-text-color-inverted);\n  outline-offset: 1px;\n}\n\n.acc-back-btn svg {\n  fill: var(--acc-text-color-inverted) !important;\n  color: var(--acc-text-color-inverted) !important;\n  width: 24px !important;\n  height: 24px !important;\n}\n\n.acc-menu-header svg {\n  fill: var(--acc-text-color-inverted) !important;\n  color: var(--acc-text-color-inverted) !important;\n  width: 28px !important;\n  height: 28px !important;\n  min-width: 28px !important;\n  min-height: 28px !important;\n  max-width: 28px !important;\n  max-height: 28px !important;\n}\n\n.acc-menu-header > div {\n  display: flex;\n  align-items: center;\n}\n\n/* Interactive elements */\n.acc-menu-header div[role=\"button\"] {\n  cursor: pointer;\n  padding: 8px;\n  border-radius: 50%;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  width: 36px;\n  height: 36px;\n  transition: background-color 0.2s ease;\n}\n\n.acc-menu-header div[role=\"button\"]:hover {\n  background-color: rgba(255, 255, 255, 0.18);\n}\n\n.acc-menu-header div[role=\"button\"]:focus {\n  outline: 2px solid var(--acc-text-color-inverted);\n  outline-offset: 1px;\n}\n\n.acc-language-container {\n  margin: 0 var(--acc-content-inline-padding) 24px;\n}\n\n.acc-lang-details {\n  border: 1px solid rgba(0, 0, 0, 0.1);\n  border-radius: var(--acc-button-border-radius);\n  background: var(--acc-card-bg);\n}\n\n.acc-lang-summary {\n  list-style: none;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  padding: 12px 14px;\n  cursor: pointer;\n  border-radius: var(--acc-button-border-radius);\n}\n\n.acc-lang-summary::-webkit-details-marker {\n  display: none;\n}\n\n.acc-lang-summary::marker {\n  content: '';\n}\n\n.acc-lang-summary-main {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  min-width: 0;\n}\n\n.acc-lang-current-label {\n  font-size: 16px !important;\n  font-weight: 600 !important;\n}\n\n.acc-lang-summary:hover {\n  background-color: rgba(0, 114, 228, 0.06);\n}\n\n.acc-lang-summary:focus {\n  outline: var(--acc-focus-outline-width) solid var(--acc-focus-ring-color);\n  outline-offset: var(--acc-focus-outline-offset);\n}\n\n.acc-lang-summary-arrow {\n  width: 10px;\n  height: 10px;\n  border-right: 2px solid var(--acc-text-color);\n  border-bottom: 2px solid var(--acc-text-color);\n  transform: rotate(-45deg);\n  transition: transform 0.2s ease;\n}\n\n.acc-lang-details[open] .acc-lang-summary-arrow {\n  transform: rotate(45deg);\n}\n\n.acc-lang-details[open] .acc-lang-summary {\n  border-bottom: 1px solid var(--acc-border-color);\n  border-bottom-left-radius: 0;\n  border-bottom-right-radius: 0;\n}\n\n.acc-lang-details-panel {\n  padding: 12px 0 8px;\n}\n\n.acc-lang-details-panel .acc-section-title {\n  font-size: 16px !important;\n  padding: 0 16px 10px;\n}\n\n.acc-lang-flag {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  min-width: 22px;\n  font-size: 18px !important;\n  line-height: 1;\n}\n\n.acc-lang-search-wrapper {\n  padding: 4px 12px 8px;\n}\n\n/* A soft field with a magnifier, shaped like the Reset button. */\n.acc-lang-search {\n  width: 100%;\n  height: 48px;\n  padding-block: 0;\n  padding-inline: 44px 16px;\n  border: 0;\n  border-radius: 16px;\n  font-size: 16px;\n  background-color: var(--acc-bg-color);\n  background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6472' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E\");\n  background-repeat: no-repeat;\n  background-position: left 14px center;\n  background-size: 18px;\n}\n\n.acc-menu[dir=\"rtl\"] .acc-lang-search {\n  background-position: right 14px center;\n}\n\n/* The field is focused as soon as the panel opens, so its focus look is\n   a quiet grey line, not the blue ring used for keyboard focus elsewhere. */\n.acc-lang-search:focus {\n  outline: 1.5px solid #7c8594;\n  outline-offset: -1.5px;\n  background-color: var(--acc-card-bg);\n}\n\n.acc-lang-list {\n  padding: 6px 8px 12px;\n  max-height: 280px;\n  overflow-y: auto;\n  overscroll-behavior: contain;\n}\n\n.acc-lang-item {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  width: 100%;\n  text-align: left;\n  min-height: 48px;\n  padding: 10px 12px;\n  margin-bottom: 2px;\n  background-color: transparent;\n  border: none;\n  border-radius: 14px;\n  cursor: pointer;\n  font-size: 15px;\n  color: var(--acc-text-color);\n  transition: background-color 0.12s ease;\n}\n\n@media (hover: hover) {\n  .acc-lang-item:hover {\n    background-color: var(--acc-hover-tint);\n  }\n}\n\n.acc-lang-item:focus-visible {\n  outline: var(--acc-focus-outline-width) solid var(--acc-focus-ring-color);\n  outline-offset: var(--acc-focus-outline-offset);\n}\n\n/* A picked language keeps its weight: the tint and the check mark show\n   it, and the words do not shift. */\n.acc-lang-item.selected {\n  background-color: rgba(0, 114, 228, 0.08);\n}\n\n.acc-lang-item-main {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  min-width: 0;\n}\n\n.acc-lang-item-label {\n  font-size: 15px !important;\n  line-height: 1.4 !important;\n}\n\n/* The country reads as a quiet note after the language's name. */\n.acc-lang-item-region {\n  margin-inline-start: 4px;\n  font-size: 13px !important;\n  font-weight: 400 !important;\n  color: #5b6472 !important;\n}\n\n.acc-icon-check {\n  display: inline-block;\n  flex-shrink: 0;\n  width: 18px;\n  height: 18px;\n  background-color: var(--acc-primary-color);\n  -webkit-mask: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'%3E%3C/polyline%3E%3C/svg%3E\") center / contain no-repeat;\n  mask: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'%3E%3C/polyline%3E%3C/svg%3E\") center / contain no-repeat;\n  opacity: 0;\n  transition: opacity 0.15s ease;\n}\n\n.acc-lang-item.selected .acc-icon-check {\n  opacity: 1;\n}\n\n.acc-menu .acc-lang-select {\n  width: 100% !important;\n  padding: 0 16px !important;\n  font-size: 16px !important;\n  font-family: inherit !important;\n  font-weight: 600 !important;\n  border-radius: var(--acc-button-border-radius) !important;\n  background: var(--acc-card-bg) !important;\n  border: 1.5px solid var(--acc-border-color) !important;\n  min-height: 48px !important;\n  max-height: 48px !important;\n  height: 48px !important;\n  color: var(--acc-text-color) !important;\n  -webkit-appearance: none !important;\n  -moz-appearance: none !important;\n  appearance: none !important;\n  background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' height='24px' viewBox='0%20-960%20960%20960' width='24px' fill='%231f1f1f'%3E%3Cpath d='M480-344%20240-584l56-56%20184 184%20184-184%2056 56-240 240Z'/%3E%3C/svg%3E\") !important;\n  background-repeat: no-repeat !important;\n  background-position: right 12px center !important;\n  background-size: 20px !important;\n  padding-right: 44px !important;\n}\n\n/* Hide default arrows in Firefox and IE */\n.acc-menu .acc-lang-select::-ms-expand {\n  display: none !important;\n}\n\n.acc-menu .acc-lang-select:focus {\n  outline: var(--acc-focus-outline-width) solid var(--acc-focus-ring-color);\n  outline-offset: var(--acc-focus-outline-offset);\n  border-color: var(--acc-primary-color) !important;\n}\n\n/* Options: the Language and Profiles card, then one grid of tiles. */\n.acc-options-all {\n  display: flex;\n  flex-direction: column;\n  gap: 20px;\n  padding: 0 var(--acc-content-inline-padding);\n  /* The scrollbar, where the system always shows one, sits in the end\n     margin; see syncScrollbarGutter. */\n  padding-inline-end: max(4px, calc(var(--acc-content-inline-padding) - var(--acc-scrollbar-gutter, 0px)));\n}\n\n.acc-card {\n  overflow: hidden;\n  border-radius: 22px;\n  background: var(--acc-card-bg);\n  box-shadow: 0 1px 2px rgba(31, 41, 51, 0.06);\n}\n\n.acc-card-row {\n  position: relative;\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  width: 100%;\n  min-height: 56px;\n  padding: 0 16px;\n  border: none;\n  background: transparent;\n  text-align: start;\n  cursor: pointer;\n  transition: background-color 0.2s ease;\n}\n\n/* Inset divider between the two rows. */\n.acc-profiles-row::before {\n  content: \"\";\n  position: absolute;\n  top: 0;\n  inset-inline: 16px;\n  height: 1px;\n  background: var(--acc-border-color);\n}\n\n@media (hover: hover) {\n  .acc-card-row:hover {\n    background-color: var(--acc-hover-tint);\n  }\n}\n\n/* The card clips its children, so the ring sits inside the row, rounded\n   to clear the card's corners. */\n.acc-card-row:focus-visible {\n  border-radius: 22px;\n  outline: var(--acc-focus-outline-width) solid var(--acc-focus-ring-color);\n  outline-offset: calc(-1 * var(--acc-focus-outline-width) - 3px);\n}\n\n.acc-card-row-icon {\n  display: inline-flex;\n  flex-shrink: 0;\n}\n\n.acc-card-row-icon svg {\n  width: 26px;\n  height: 26px;\n  fill: var(--acc-text-color);\n  color: var(--acc-text-color);\n}\n\n.acc-card-row .acc-card-row-label {\n  flex: 1 1 auto;\n  min-width: 0;\n  font-size: 15px !important;\n  font-weight: 600 !important;\n}\n\n.acc-card-row .acc-card-row-value {\n  flex: 0 1 auto;\n  min-width: 0;\n  max-width: 50%;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 15px !important;\n  color: #5b6472 !important;\n}\n\n.acc-card-row .acc-profiles-summary {\n  font-weight: 400 !important;\n  color: var(--acc-primary-color) !important;\n}\n\n.acc-card-row-chevron {\n  flex-shrink: 0;\n  width: 8px;\n  height: 8px;\n  margin: 0 4px 3px !important;\n  border-right: 1.5px solid #5b6472;\n  border-bottom: 1.5px solid #5b6472;\n  transform: rotate(45deg);\n  transition: transform 0.2s ease;\n}\n\n.acc-card-row[aria-expanded=\"true\"] .acc-card-row-chevron {\n  margin: 3px 4px 0 !important;\n  transform: rotate(-135deg);\n}\n\n.acc-card-panel[hidden] {\n  display: none;\n}\n\n.acc-lang-panel {\n  padding-bottom: 8px;\n}\n\n/* Five and a half rows show, fading out at the bottom, so it is plain\n   that the list scrolls. The bottom padding lets the last row clear the\n   fade. */\n.acc-lang-panel .acc-lang-list {\n  max-height: 276px;\n  padding: 2px 6px 20px 12px;\n  scrollbar-width: thin;\n  scrollbar-color: #7c8594 transparent;\n  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);\n  mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);\n}\n\n.acc-menu[dir=\"rtl\"] .acc-lang-panel .acc-lang-list {\n  padding: 2px 12px 20px 6px;\n}\n\n.acc-profiles-panel {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 8px;\n  padding: 4px 8px 8px;\n}\n\n/* Hidden group headings sit in the grid without taking a cell. */\n.acc-options {\n  position: relative;\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 8px;\n}\n\n.acc-menu .acc-sr-only {\n  position: absolute;\n  width: 1px;\n  height: 1px;\n  margin: -1px;\n  padding: 0;\n  overflow: hidden;\n  clip: rect(0 0 0 0);\n  clip-path: inset(50%);\n  white-space: nowrap;\n  border: 0;\n}\n\n/* Tiles: icon above the label. A transparent border still draws in\n   forced-colors mode, where shadows disappear. */\n.acc-btn {\n  position: relative;\n  /* Wider than tall, and the same height at every width; a tile still\n     grows if a long label wraps. */\n  min-height: 112px;\n  /* The same in every tile, so icons and labels line up along a row.\n     The bottom keeps a strip free for the level dots. */\n  padding: 18px 8px 22px;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  justify-content: center;\n  gap: 8px;\n  text-align: center;\n  border-radius: 22px;\n  background: var(--acc-card-bg) !important;\n  border: 1px solid transparent !important;\n  box-shadow: 0 1px 2px rgba(31, 41, 51, 0.06);\n  transition: background-color 0.15s ease, box-shadow 0.2s ease;\n  cursor: pointer;\n  overflow-wrap: anywhere;\n  hyphens: auto;\n}\n\n/* Profile tiles are short rows, icon then name, two by two. Grey so they\n   show on the white card. */\n.acc-btn.acc-profile-tile {\n  min-height: 56px;\n  padding: 8px 12px;\n  flex-direction: row;\n  justify-content: flex-start;\n  gap: 8px;\n  text-align: start;\n  border-radius: 16px;\n  background: var(--acc-bg-color) !important;\n  box-shadow: none;\n}\n\n.acc-btn.acc-profile-tile svg {\n  width: 28px !important;\n  height: 28px !important;\n  min-width: 28px !important;\n  min-height: 28px !important;\n  max-width: 28px !important;\n  max-height: 28px !important;\n}\n\n/* The check sits at the end of the row, level with the name. */\n.acc-btn.acc-profile-tile.acc-selected {\n  padding-inline-end: 36px;\n}\n\n.acc-btn.acc-profile-tile.acc-selected::before {\n  top: calc(50% - 9px);\n  inset-inline-end: 10px;\n}\n\n.acc-btn.acc-profile-tile.acc-selected::after {\n  top: calc(50% - 6px);\n  inset-inline-end: 16px;\n}\n\n/* Inside the white card an on tile would vanish, so it lifts off the card\n   with a hairline and a soft shadow. */\n.acc-btn.acc-profile-tile.acc-selected {\n  background: var(--acc-card-bg) !important;\n  box-shadow: 0 0 0 1px var(--acc-border-color), 0 2px 6px rgba(31, 41, 51, 0.1);\n}\n\n/* Touch screens emulate :hover on tap and keep it until the next tap\n   elsewhere, which left the last-tapped option looking highlighted. */\n@media (hover: hover) {\n  .acc-btn:hover,\n  .acc-btn.acc-selected:hover,\n  .acc-btn.acc-profile-tile.acc-selected:hover {\n    background: var(--acc-hover-tint) !important;\n  }\n\n  .acc-btn.acc-profile-tile:not(.acc-selected):hover {\n    background: var(--acc-hover-tint-strong) !important;\n  }\n}\n\n/* :focus-visible keeps the ring for keyboard users without leaving it\n   stuck on whatever a mouse click or tap last pressed. */\n.acc-btn:focus-visible {\n  outline: var(--acc-focus-outline-width) solid var(--acc-focus-ring-color);\n  outline-offset: var(--acc-focus-outline-offset);\n}\n\n.acc-btn svg {\n  width: 34px !important;\n  height: 34px !important;\n  min-width: 34px !important;\n  min-height: 34px !important;\n  max-width: 34px !important;\n  max-height: 34px !important;\n  flex-shrink: 0;\n  fill: var(--acc-text-color);\n  color: var(--acc-text-color);\n}\n\n.acc-btn .acc-label {\n  font-size: 13px !important;\n  font-weight: 600 !important;\n  line-height: 1.25 !important;\n}\n\n/* Rapid taps (cycling Contrast or Font Size) must not trigger\n   double-tap-to-zoom on pages without a mobile viewport. */\n.acc-btn,\n.acc-menu-close,\n.acc-menu-more,\n.acc-more-item,\n.acc-card-row,\n.acc-action-reset,\n.acc-lang-item {\n  touch-action: manipulation;\n}\n\n/* On: primary icon and label, and a check badge in the inline-end\n   corner. The tile itself stays as it is. */\n.acc-btn.acc-selected {\n  background: var(--acc-card-bg) !important;\n}\n\n.acc-btn.acc-selected svg {\n  fill: var(--acc-primary-color) !important;\n  color: var(--acc-primary-color) !important;\n}\n\n.acc-btn.acc-selected .acc-label {\n  color: var(--acc-primary-color) !important;\n}\n\n.acc-btn.acc-selected::before,\n.acc-btn.acc-selected::after {\n  content: \"\";\n  position: absolute;\n  box-sizing: border-box;\n}\n\n.acc-btn.acc-selected::before {\n  top: 9px;\n  inset-inline-end: 9px;\n  width: 18px;\n  height: 18px;\n  border-radius: 50%;\n  background: var(--acc-primary-color);\n}\n\n.acc-btn.acc-selected::after {\n  top: 12px;\n  inset-inline-end: 15px;\n  width: 6px;\n  height: 10px;\n  border: solid var(--acc-text-color-inverted);\n  border-width: 0 2px 2px 0;\n  transform: rotate(45deg);\n}\n\n/* Actions and the credit line */\n.acc-more-panel[hidden],\n.acc-more-list[hidden],\n.acc-hide-panel[hidden] {\n  display: none;\n}\n\n/* The \"more\" button in the header, beside Close. */\n.acc-menu-header-actions {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  flex-shrink: 0;\n}\n\n/* Move widget and Hide widget drop down from it, over the options. */\n.acc-more-panel {\n  position: absolute;\n  z-index: 3;\n  top: calc(var(--acc-menu-header-height) - 6px);\n  inset-inline-end: 12px;\n  /* As wide as its lines need; the \"how long\" step sets its own width. */\n  width: max-content;\n  max-width: calc(100% - 24px);\n  box-sizing: border-box;\n  max-height: calc(100% - var(--acc-menu-header-height) - 6px);\n  overflow: auto;\n  padding: 6px;\n  border-radius: 20px;\n  background: var(--acc-card-bg);\n  box-shadow: 0 0 0 1px rgba(31, 41, 51, 0.08), 0 10px 30px rgba(0, 0, 0, 0.22);\n}\n\n.acc-more-list {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n}\n\n.acc-more-item {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  width: 100%;\n  min-height: 48px;\n  padding: 4px 20px 4px 10px;\n  padding-inline: 10px 20px;\n  border: none;\n  border-radius: 14px;\n  background: transparent;\n  text-align: start;\n  text-decoration: none;\n  cursor: pointer;\n}\n\n.acc-more-item svg {\n  flex-shrink: 0;\n  width: 24px !important;\n  height: 24px !important;\n  fill: var(--acc-text-color) !important;\n  color: var(--acc-text-color) !important;\n}\n\n.acc-more-item .acc-label,\n.acc-more-brand-name {\n  flex: 1 1 auto;\n  min-width: 0;\n  font-size: 15px !important;\n  font-weight: 600 !important;\n}\n\n@media (hover: hover) {\n  .acc-more-item:hover,\n  .acc-hide-choice:not([aria-checked=\"true\"]):hover {\n    background-color: var(--acc-hover-tint);\n  }\n}\n\n.acc-more-item:focus-visible {\n  outline: var(--acc-focus-outline-width) solid var(--acc-focus-ring-color);\n  outline-offset: -2px;\n}\n\n/* Hide widget, already hidden: shown as on. Clicking brings the button back. */\n.acc-more-hide[aria-pressed=\"true\"] svg {\n  fill: var(--acc-primary-color) !important;\n  color: var(--acc-primary-color) !important;\n}\n\n.acc-more-hide[aria-pressed=\"true\"] .acc-label {\n  color: var(--acc-primary-color) !important;\n}\n\n/* The step after Hide widget: for how long. It takes the list's place\n   inside the drop-down. */\n.acc-hide-panel {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  box-sizing: border-box;\n  width: 292px;\n  max-width: 100%;\n  padding: 10px;\n}\n\n.acc-hide-title {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n}\n\n.acc-hide-title svg {\n  flex-shrink: 0;\n  width: 24px !important;\n  height: 24px !important;\n  fill: var(--acc-text-color) !important;\n  color: var(--acc-text-color) !important;\n}\n\n.acc-hide-title .acc-label {\n  font-size: 15px !important;\n  font-weight: 600 !important;\n}\n\n.acc-hide-choices {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n}\n\n.acc-hide-choice {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  width: 100%;\n  min-height: 44px;\n  padding: 4px 10px;\n  border: none;\n  border-radius: 12px;\n  background: transparent;\n  text-align: start;\n  cursor: pointer;\n}\n\n.acc-hide-choice[aria-checked=\"true\"] {\n  background: var(--acc-bg-color);\n}\n\n.acc-hide-radio {\n  flex-shrink: 0;\n  box-sizing: border-box;\n  width: 20px;\n  height: 20px;\n  border: 1.5px solid #7c8594;\n  border-radius: 50%;\n  background: var(--acc-card-bg);\n}\n\n.acc-hide-choice[aria-checked=\"true\"] .acc-hide-radio {\n  border: 6px solid var(--acc-primary-color);\n}\n\n.acc-hide-choice .acc-label {\n  font-size: 15px !important;\n  font-weight: 400 !important;\n}\n\n\n/* Shown before an \"Always\" hide: how to get the widget back. */\n.acc-hide-warning {\n  margin: 0;\n  padding: 12px;\n  border-radius: 12px;\n  background: var(--acc-bg-color);\n  font-size: 15px !important;\n  font-weight: 400 !important;\n  line-height: 1.4 !important;\n}\n\n.acc-hide-warning[hidden],\n.acc-hide-choices[hidden] {\n  display: none;\n}\n\n/* The way back, said before any choice is made. It leaves with the\n   choices when the \"Always\" warning takes their place. */\n.acc-hide-note {\n  margin: 0;\n  padding: 0 12px;\n  font-size: 14px !important;\n  font-weight: 400 !important;\n  line-height: 1.4 !important;\n}\n\n.acc-hide-choices[hidden] + .acc-hide-note {\n  display: none;\n}\n\n.acc-hide-buttons {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 8px;\n}\n\n.acc-hide-cancel,\n.acc-hide-confirm {\n  min-height: 48px;\n  padding: 6px 12px;\n  border: none;\n  border-radius: 24px;\n  background: var(--acc-bg-color);\n  cursor: pointer;\n}\n\n.acc-hide-confirm {\n  background: var(--acc-primary-color);\n}\n\n.acc-hide-cancel .acc-label,\n.acc-hide-confirm .acc-label {\n  font-size: 15px !important;\n  font-weight: 600 !important;\n}\n\n.acc-hide-confirm .acc-label {\n  color: var(--acc-text-color-inverted) !important;\n}\n\n.acc-hide-choice:focus-visible,\n.acc-hide-cancel:focus-visible,\n.acc-hide-confirm:focus-visible {\n  outline: var(--acc-focus-outline-width) solid var(--acc-focus-ring-color);\n  outline-offset: var(--acc-focus-outline-offset);\n}\n\n/* Reset: one wide button between the card and the tiles. */\n.acc-actions {\n  display: grid;\n  grid-auto-flow: column;\n  grid-auto-columns: minmax(0, 1fr);\n  gap: 8px;\n}\n\n.acc-action-reset {\n  display: flex;\n  min-width: 0;\n  min-height: 48px;\n  align-items: center;\n  justify-content: center;\n  gap: 8px;\n  /* Room on both sides for the count, which hangs off the end of the\n     label, so the icon and label stay centred when it appears. */\n  padding: 6px 42px;\n  border: 1px solid transparent;\n  border-radius: 24px;\n  /* A pale tint of the primary colour (set below, where the browser can\n     mix colours; white otherwise). */\n  background-color: var(--acc-card-bg) !important;\n  box-shadow: 0 1px 2px rgba(31, 41, 51, 0.06);\n  cursor: pointer;\n  transition: background-color 0.15s ease;\n}\n\n.acc-action-reset svg {\n  flex-shrink: 0;\n  width: 22px !important;\n  height: 22px !important;\n  fill: var(--acc-text-color) !important;\n  color: var(--acc-text-color) !important;\n}\n\n.acc-action-reset .acc-reset-text {\n  position: relative;\n  display: flex;\n  min-width: 0;\n  align-items: center;\n}\n\n/* Long translations wrap to a second line on narrow phones. */\n.acc-action-reset .acc-label {\n  min-width: 0;\n  text-align: center;\n  font-size: 15px !important;\n  font-weight: 600 !important;\n  line-height: 1.2 !important;\n}\n\n/* How many options are on. Out of the flow, so the label does not shift\n   when it appears. */\n.acc-action-reset .acc-reset-count {\n  position: absolute;\n  inset-block-start: 50%;\n  inset-inline-start: calc(100% + 8px);\n  transform: translateY(-50%);\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  min-width: 22px;\n  height: 22px;\n  padding: 0 6px;\n  border-radius: 11px;\n  /* Blue, as everything that says \"on\" in the menu. */\n  background: var(--acc-primary-color);\n  color: var(--acc-text-color-inverted) !important;\n  flex-shrink: 0;\n  font-size: 12px !important;\n  font-weight: 600 !important;\n  line-height: 1 !important;\n}\n\n.acc-action-reset .acc-reset-count[hidden] {\n  display: none;\n}\n\n/* Nothing to reset: subdued, though still readable. */\n.acc-action-reset:disabled {\n  cursor: default;\n}\n\n.acc-action-reset:disabled svg {\n  fill: #5b6472 !important;\n  color: #5b6472 !important;\n}\n\n.acc-action-reset:disabled .acc-label {\n  color: #5b6472 !important;\n}\n\n@media (hover: hover) {\n  .acc-action-reset:not(:disabled):hover {\n    background-color: var(--acc-hover-tint) !important;\n  }\n}\n\n@supports (color: color-mix(in srgb, red 50%, transparent)) {\n  .acc-action-reset {\n    background-color: color-mix(in srgb, var(--acc-primary-color) 12%, var(--acc-card-bg)) !important;\n  }\n\n  @media (hover: hover) {\n    .acc-action-reset:not(:disabled):hover {\n      background-color: color-mix(in srgb, var(--acc-primary-color) 22%, var(--acc-card-bg)) !important;\n    }\n  }\n}\n\n.acc-action-reset:focus-visible {\n  outline: var(--acc-focus-outline-width) solid var(--acc-focus-ring-color);\n  outline-offset: var(--acc-focus-outline-offset);\n}\n\n/* Footer bar: the project's name, and its statement on what a widget\n   can and cannot do for a site. It takes the sheet's light colour. */\n.acc-footer {\n  flex-shrink: 0;\n  display: flex;\n  align-items: center;\n  /* The two links sit together in the middle; they wrap, still centred,\n     where long translations do not fit on one line. */\n  flex-wrap: wrap;\n  justify-content: center;\n  gap: 0 24px;\n  padding: 6px calc(var(--acc-content-inline-padding) + 6px);\n  background: var(--acc-bg-color);\n}\n\n\n.acc-footer-brand,\n.acc-footer-statement {\n  padding: 4px 0;\n  font-size: 13px !important;\n  line-height: 1.2 !important;\n  text-decoration: none;\n}\n\n.acc-footer-brand {\n  font-weight: 600 !important;\n  color: var(--acc-text-color) !important;\n}\n\n.acc-footer-statement {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n}\n\n.acc-footer-statement .acc-label {\n  font-size: 13px !important;\n  font-weight: 600 !important;\n  line-height: 1.2 !important;\n  color: var(--acc-text-color) !important;\n}\n\n/* Arrow after the link; it points the other way in right-to-left. */\n.acc-footer-statement::after {\n  content: \"\";\n  flex-shrink: 0;\n  width: 6px;\n  height: 6px;\n  border-top: 1.5px solid var(--acc-text-color);\n  border-inline-end: 1.5px solid var(--acc-text-color);\n  transform: rotate(45deg);\n}\n\n.acc-menu[dir=\"rtl\"] .acc-footer-statement::after {\n  transform: rotate(-45deg);\n}\n\n@media (hover: hover) {\n  .acc-footer-brand:hover,\n  .acc-footer-statement:hover .acc-label {\n    text-decoration: underline;\n  }\n}\n\n.acc-footer-brand:focus-visible,\n.acc-footer-statement:focus-visible {\n  outline: 2px solid var(--acc-focus-ring-color);\n  outline-offset: 2px;\n  border-radius: 4px;\n}\n\n/* Content area */\n/* The sheet holds the rounded top corners and the shadow; the scrolling\n   area sits inside it. A scrolling box does not always round its own\n   corner where its scrollbar is, so the sheet does the clipping. */\n.acc-menu-sheet {\n  flex: 1 1 auto;\n  min-height: 0;\n  display: flex;\n  flex-direction: column;\n  overflow: hidden;\n  isolation: isolate;\n  border-top-left-radius: 1.75rem;\n  border-top-right-radius: 1.75rem;\n  background: var(--acc-bg-color);\n}\n\n.acc-menu-content {\n  flex: 1 1 auto;\n  min-height: 0;\n  overflow: auto;\n  /* Reaching the end of the options must not hand the scroll (wheel or\n     touch) to the page behind the panel. */\n  overscroll-behavior: contain;\n  /* Thin and quiet, with no track, where the system always shows\n     scrollbars. Its room is kept even when nothing scrolls, so opening\n     Language does not shift the options sideways. */\n  scrollbar-width: thin;\n  scrollbar-color: #7c8594 transparent;\n  scrollbar-gutter: stable;\n  padding: var(--acc-content-inline-padding) 0;\n}\n\n/* An always-visible scrollbar (see syncScrollbarGutter), where the\n   browser lets it be shaped: a rounded bar that starts below the sheet's\n   rounded corner instead of being cut by it. The standard properties\n   have to be switched off for these rules to apply. Other browsers keep\n   the thin standard bar. */\n@supports selector(::-webkit-scrollbar) {\n  .acc-menu.acc-classic-scrollbar .acc-menu-content {\n    scrollbar-width: auto;\n    scrollbar-color: auto;\n  }\n\n  .acc-menu.acc-classic-scrollbar .acc-menu-content::-webkit-scrollbar {\n    width: 11px;\n  }\n\n  .acc-menu.acc-classic-scrollbar .acc-menu-content::-webkit-scrollbar-track {\n    margin-top: 20px;\n    margin-bottom: 8px;\n    background: transparent;\n  }\n\n  .acc-menu.acc-classic-scrollbar .acc-menu-content::-webkit-scrollbar-thumb {\n    border: 2px solid transparent;\n    border-radius: 6px;\n    background: #7c8594;\n    background-clip: padding-box;\n  }\n}\n\n/* Browsers without the standard scrollbar properties. */\n@supports not (scrollbar-width: thin) {\n  .acc-menu-content::-webkit-scrollbar,\n  .acc-lang-panel .acc-lang-list::-webkit-scrollbar {\n    width: 11px;\n  }\n\n  .acc-menu-content::-webkit-scrollbar-track,\n  .acc-lang-panel .acc-lang-list::-webkit-scrollbar-track {\n    background: transparent;\n  }\n\n  .acc-menu-content::-webkit-scrollbar-track {\n    margin-top: 20px;\n    margin-bottom: 8px;\n  }\n\n  .acc-menu-content::-webkit-scrollbar-thumb,\n  .acc-lang-panel .acc-lang-list::-webkit-scrollbar-thumb {\n    border: 3px solid transparent;\n    border-radius: 6px;\n    background: #7c8594;\n    background-clip: padding-box;\n  }\n}\n\n/* Text adjustments */\n.acc-text-adjust {\n  background: var(--acc-card-bg);\n  padding: 18px 20px;\n  margin-bottom: 20px;\n  border-radius: var(--acc-border-radius);\n  border: 1px solid rgba(0, 0, 0, 0.1);\n}\n\n.acc-text-adjust .acc-label {\n  display: flex;\n  justify-content: flex-start;\n}\n\n.acc-text-adjust > div {\n  display: flex;\n  justify-content: space-between;\n  margin-top: 20px;\n  align-items: center;\n  font-size: 16px;\n}\n\n.acc-text-adjust .acc-label div {\n  font-size: 16px !important;\n}\n\n.acc-text-adjust div[role=\"button\"] {\n  background: var(--acc-bg-color) !important;\n  border-radius: 50%;\n  width: 40px;\n  height: 40px;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  cursor: pointer;\n  border: 1px solid rgba(0, 0, 0, 0.1);\n  transition: border-color 0.2s ease;\n}\n\n.acc-text-adjust div[role=\"button\"]:hover {\n  border-color: var(--acc-primary-color);\n}\n\n.acc-text-adjust div[role=\"button\"]:focus {\n  outline: var(--acc-focus-outline-width) solid var(--acc-focus-ring-color);\n  outline-offset: var(--acc-focus-outline-offset);\n}\n\n/* Overlay */\n.acc-overlay {\n  position: fixed;\n  top: 0;\n  left: 0;\n  width: 100%;\n  height: 100%;\n  z-index: calc(var(--acc-widget-z-index, 100000) - 1);\n}\n\n/* Level dots of a cycling tile. They sit in the strip at the bottom of\n   the tile, out of the flow, so a tile with dots lays out its icon and\n   label exactly like a tile without. */\n.acc-progress-indicator {\n  position: absolute;\n  inset-inline: 0;\n  bottom: 10px;\n  display: flex;\n  justify-content: center;\n  align-items: center;\n  gap: 4px;\n  height: 6px;\n}\n\n.acc-progress-dot {\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  background-color: var(--acc-border-color);\n  transition: background-color 0.2s ease;\n}\n\n.acc-progress-dot.active {\n  background-color: var(--acc-primary-color);\n}\n\n@supports (color: color-mix(in srgb, red 50%, transparent)) {\n  .acc-menu {\n    --acc-hover-tint: color-mix(in srgb, var(--acc-hover-color) 40%, var(--acc-card-bg));\n    --acc-hover-tint-strong: color-mix(in srgb, var(--acc-hover-color) 54%, var(--acc-card-bg));\n  }\n\n  .acc-btn.acc-selected .acc-progress-dot:not(.active) {\n    background-color: color-mix(in srgb, var(--acc-primary-color) 25%, var(--acc-card-bg));\n  }\n}\n\n/* Responsive adjustments */\n@media only screen and (max-width: 560px) {\n  /* Span the viewport between equal gaps. Anchoring both edges (rather\n     than 100vw math) stays centered beside a classic scrollbar and lets\n     the safe-area margins shrink the panel. !important beats the inline\n     dock side set from JS. */\n  .acc-menu {\n    left: var(--acc-menu-inline-gap) !important;\n    right: var(--acc-menu-inline-gap) !important;\n    width: auto;\n  }\n}\n\n/* Phones: tighter spacing leaves more room to show options. */\n@media only screen and (max-width: 480px) {\n  .acc-menu {\n    --acc-content-inline-padding: 16px;\n    --acc-menu-header-height: min(var(--acc-header-height), 56px);\n  }\n\n  .acc-options-all {\n    gap: 16px;\n  }\n\n}\n\n/* Three tiles no longer fit below a ~380px panel (the viewport minus the\n   8px gaps); long labels in some languages need the width. */\n/* Below this width three tiles would be too narrow for the longer labels\n   to stay on one line, so the grid drops to two per row. */\n@media only screen and (max-width: 449px) {\n  /* A narrow panel: tighter, so long translations fit. */\n  .acc-action-reset {\n    gap: 6px;\n    padding: 6px 32px;\n  }\n\n  .acc-action-reset .acc-reset-count {\n    inset-inline-start: calc(100% + 5px);\n  }\n\n  .acc-action-reset .acc-label {\n    overflow-wrap: anywhere;\n  }\n\n  .acc-options {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n  }\n\n  /* One profile per row, so the names stay on one line. */\n  .acc-profiles-panel {\n    grid-template-columns: minmax(0, 1fr);\n  }\n}\n\n/* The very smallest phones: long translations of Reset stay on one line. */\n@media only screen and (max-width: 359px) {\n  .acc-action-reset .acc-label {\n    font-size: 13px !important;\n  }\n}\n\n/* The title wraps to two lines (longer translations too) rather than\n   truncating beside the header controls. */\n@media only screen and (max-width: 380px) {\n  .acc-menu-title {\n    font-size: 16px !important;\n  }\n\n  .acc-menu .acc-menu-title .acc-label {\n    display: -webkit-box;\n    -webkit-box-orient: vertical;\n    -webkit-line-clamp: 2;\n    white-space: normal;\n    line-height: 1.2 !important;\n  }\n}\n\n/* Touch input: grow the small controls toward a 44px target. */\n@media (pointer: coarse) {\n  .acc-menu-close,\n  .acc-menu-more {\n    width: 44px;\n    height: 44px;\n  }\n\n  .acc-footer {\n    padding-block: 4px;\n  }\n\n  .acc-footer-brand,\n  .acc-footer-statement {\n    padding: 10px 0;\n  }\n}\n\n/* Landscape phones: the header and footer took over half of a ~340px\n   tall panel, leaving a sliver for the options. This comes after the\n   touch rules so its thinner footer wins there. */\n@media only screen and (max-height: 500px) {\n  .acc-menu {\n    --acc-menu-header-height: min(var(--acc-header-height), 48px);\n  }\n\n  .acc-menu-content {\n    padding: 12px 0 16px;\n  }\n\n  .acc-action-reset {\n    min-height: 44px;\n  }\n\n  .acc-footer {\n    padding-block: 2px;\n  }\n}\n\n/* Ensure proper focus visibility for assistive technology */\n@media (prefers-reduced-motion: reduce) {\n  .acc-menu,\n  .acc-btn,\n  .acc-lang-select,\n  .acc-progress-dot,\n  .acc-menu-header div[role=\"button\"],\n  .acc-lang-toggle,\n  .acc-back-btn,\n  .acc-menu-close,\n  .acc-action-reset,\n  .acc-card-row,\n  .acc-card-row-chevron,\n  .acc-text-adjust div[role=\"button\"] {\n    transition: none;\n  }\n}\n\n/* Windows high-contrast themes (forced colors). The system repaints text,\n   borders and backgrounds, but leaves an icon's own colours alone: the\n   white header icons vanished on a light theme and the dark tile icons\n   on a dark one. Icons take the system's text colour here. The level\n   dots are background-only, which the system blanks, so they are drawn\n   with a border and the active one filled. */\n@media (forced-colors: active) {\n  .acc-menu .acc-menu-header svg,\n  .acc-menu .acc-card-row-icon svg,\n  .acc-menu .acc-hide-title svg,\n  .acc-menu .acc-footer svg {\n    fill: CanvasText !important;\n    color: CanvasText !important;\n  }\n\n  .acc-menu .acc-btn svg,\n  .acc-menu .acc-btn.acc-selected svg,\n  .acc-menu .acc-menu-header button svg,\n  .acc-menu .acc-more-item svg,\n  .acc-menu .acc-more-hide[aria-pressed=\"true\"] svg,\n  .acc-menu .acc-action-reset svg,\n  .acc-menu .acc-action-reset:disabled svg {\n    fill: ButtonText !important;\n    color: ButtonText !important;\n  }\n\n  .acc-menu a.acc-more-item svg {\n    fill: LinkText !important;\n    color: LinkText !important;\n  }\n\n  .acc-menu .acc-progress-dot {\n    forced-color-adjust: none;\n    box-sizing: border-box;\n    border: 1px solid ButtonText;\n    background-color: ButtonFace;\n  }\n\n  .acc-menu .acc-btn.acc-selected .acc-progress-dot:not(.active) {\n    background-color: ButtonFace;\n  }\n\n  .acc-menu .acc-progress-dot.active,\n  .acc-menu .acc-btn.acc-selected .acc-progress-dot.active {\n    background-color: ButtonText;\n  }\n\n  /* Shadows are gone, so the panel, its drop-down and the two buttons\n     of the Hide step get an edge. Outlines, so nothing moves. */\n  .acc-menu,\n  .acc-menu .acc-more-panel {\n    outline: 1px solid CanvasText;\n  }\n\n  .acc-menu .acc-hide-cancel:not(:focus-visible),\n  .acc-menu .acc-hide-confirm:not(:focus-visible) {\n    outline: 1px solid ButtonText;\n    outline-offset: -1px;\n  }\n}\n";
 
-var widgetCSS = "  /* Base styles for the widget */\n  .acc-widget, .acc-menu {\n    -webkit-user-select: none;\n    -moz-user-select: none;\n    -ms-user-select: none;\n    user-select: none;\n    font-weight: 400;\n    -webkit-font-smoothing: antialiased;\n  }\n  \n  .acc-widget *, .acc-menu * { \n    box-sizing: border-box !important; \n  }\n  \n  /* Accessibility toggle button */\n  /* Hidden by the visitor for this visit. */\n  .acc-toggle-btn[hidden] {\n    display: none !important;\n  }\n\n  .acc-toggle-btn {\n    position: fixed;\n    z-index: var(--acc-widget-z-index, 100000);\n    left: 30px;\n    bottom: 30px;\n    border-radius: 50%;\n    align-items: center;\n    justify-content: center;\n    width: var(--acc-button-size, 48px);\n    height: var(--acc-button-size, 48px);\n    display: flex;\n    cursor: pointer;\n    outline: none !important;\n    border: none !important;\n    box-shadow: inset 0 0 0 4px var(--acc-primary-color, #0072e4), inset 0 0 0 6px white, 0 2px 5px rgba(0,0,0,0.2) !important;\n    background: var(--acc-primary-color, #0072e4) !important;\n    transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;\n    overflow: visible;\n    /* Margins on a fixed box add to the edges it is anchored to, so the\n       configured offset stays clear of notches and the home indicator on\n       edge-to-edge pages (viewport-fit=cover); env() is 0 elsewhere. */\n    margin: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);\n    touch-action: manipulation;\n  }\n  \n  .acc-toggle-btn .acc-toggle-icon {\n    width: 69%;\n    height: 69%;\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n  }\n\n  .acc-toggle-btn .acc-toggle-icon svg {\n    width: 100%;\n    height: 100%;\n    fill: white;\n    transition: none;\n  }\n  \n  /* Touch screens keep :hover after a tap, which left the button zoomed. */\n  @media (hover: hover) {\n    .acc-toggle-btn:hover {\n      transform: scale(1.12);\n    }\n  }\n\n  /* The menu panel replaces the button while open; closeMenu() restores\n     aria-expanded before moving focus back here, so the button is visible\n     and focusable again by the time it receives focus. */\n  .acc-toggle-btn[aria-expanded=\"true\"] {\n    opacity: 0;\n    visibility: hidden;\n    pointer-events: none;\n  }\n\n  .acc-violation-bubble {\n    position: absolute;\n    top: -8px;\n    right: -8px;\n    min-width: 24px;\n    height: 24px;\n    border-radius: 12px;\n    font-size: 11px;\n    font-weight: 700;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    padding: 0 4px;\n    pointer-events: none;\n    z-index: 1;\n    color: #fff;\n    border: none;\n    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);\n  }\n\n  .acc-violation-bubble[data-severity=\"critical\"] {\n    background: #d32f2f;\n    color: #fff;\n  }\n\n  .acc-violation-bubble[data-severity=\"serious\"] {\n    background: #f57c00;\n    color: #fff;\n  }\n\n  .acc-violation-bubble[data-severity=\"moderate\"] {\n    background: #fbc02d;\n    color: #333;\n  }\n\n  .acc-violation-bubble[hidden] {\n    display: none;\n  }\n\n  .acc-toggle-btn:focus {\n    outline: none !important;\n  }\n\n  .acc-toggle-btn:focus-visible {\n    outline: 3px solid var(--acc-primary-color, #0072e4) !important;\n    outline-offset: 2px;\n  }\n\n  @media (prefers-reduced-motion: reduce) {\n    .acc-toggle-btn {\n      transition: none;\n    }\n\n    .acc-toggle-btn .acc-toggle-icon svg {\n      transition: none;\n    }\n\n  }\n\n  /* Windows high-contrast themes (forced colors): the system blanks the\n     blue disc and the shadow ring, which left a white figure on white.\n     The button gets an outline in the system's colours and the figure\n     takes the button text colour. */\n  @media (forced-colors: active) {\n    .acc-toggle-btn {\n      border: 2px solid ButtonText !important;\n    }\n\n    .acc-toggle-btn .acc-toggle-icon svg {\n      fill: ButtonText;\n    }\n  }\n";
+var widgetCSS = "  /* Shadow DOM blocks page selectors but not inheritance: reset every\n     inherited property at the host so body-level text styles (case,\n     italics, shadows, cursor...) stay out. direction is kept by spec.\n     The reset would also let an iPhone held sideways enlarge the panel's\n     text, so text-size-adjust is set again. */\n  :host {\n    all: initial;\n    -webkit-text-size-adjust: 100%;\n    text-size-adjust: 100%;\n  }\n\n  /* Base styles for the widget */\n  .acc-widget, .acc-menu {\n    -webkit-user-select: none;\n    -moz-user-select: none;\n    -ms-user-select: none;\n    user-select: none;\n    font-weight: 400;\n    -webkit-font-smoothing: antialiased;\n  }\n  \n  .acc-widget *, .acc-menu * { \n    box-sizing: border-box !important; \n  }\n  \n  /* Accessibility toggle button */\n  /* Hidden by the visitor for this visit. */\n  .acc-toggle-btn[hidden] {\n    display: none !important;\n  }\n\n  .acc-toggle-btn {\n    position: fixed;\n    z-index: var(--acc-widget-z-index, 100000);\n    left: 30px;\n    bottom: 30px;\n    border-radius: 50%;\n    align-items: center;\n    justify-content: center;\n    width: var(--acc-button-size, 48px);\n    height: var(--acc-button-size, 48px);\n    display: flex;\n    cursor: pointer;\n    outline: none !important;\n    border: none !important;\n    box-shadow: inset 0 0 0 4px var(--acc-primary-color, #0072e4), inset 0 0 0 6px var(--acc-text-color-inverted, white), 0 2px 5px rgba(0,0,0,0.2) !important;\n    background: var(--acc-primary-color, #0072e4) !important;\n    transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;\n    overflow: visible;\n    /* Margins on a fixed box add to the edges it is anchored to, so the\n       configured offset stays clear of notches and the home indicator on\n       edge-to-edge pages (viewport-fit=cover); env() is 0 elsewhere. */\n    margin: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);\n    touch-action: manipulation;\n  }\n  \n  .acc-toggle-btn .acc-toggle-icon {\n    width: 69%;\n    height: 69%;\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n  }\n\n  .acc-toggle-btn .acc-toggle-icon svg {\n    width: 100%;\n    height: 100%;\n    fill: var(--acc-text-color-inverted, white);\n    transition: none;\n  }\n  \n  /* Touch screens keep :hover after a tap, which left the button zoomed. */\n  @media (hover: hover) {\n    .acc-toggle-btn:hover {\n      transform: scale(1.12);\n    }\n  }\n\n  /* The menu panel replaces the button while open; closeMenu() restores\n     aria-expanded before moving focus back here, so the button is visible\n     and focusable again by the time it receives focus. */\n  .acc-toggle-btn[aria-expanded=\"true\"] {\n    opacity: 0;\n    visibility: hidden;\n    pointer-events: none;\n  }\n\n  .acc-violation-bubble {\n    position: absolute;\n    top: -8px;\n    right: -8px;\n    min-width: 24px;\n    height: 24px;\n    border-radius: 12px;\n    font-size: 11px;\n    font-weight: 700;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    padding: 0 4px;\n    pointer-events: none;\n    z-index: 1;\n    color: #fff;\n    border: none;\n    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);\n  }\n\n  .acc-violation-bubble[data-severity=\"critical\"] {\n    background: #d32f2f;\n    color: #fff;\n  }\n\n  .acc-violation-bubble[data-severity=\"serious\"] {\n    background: #f57c00;\n    color: #fff;\n  }\n\n  .acc-violation-bubble[data-severity=\"moderate\"] {\n    background: #fbc02d;\n    color: #333;\n  }\n\n  .acc-violation-bubble[hidden] {\n    display: none;\n  }\n\n  .acc-toggle-btn:focus {\n    outline: none !important;\n  }\n\n  .acc-toggle-btn:focus-visible {\n    outline: 3px solid var(--acc-focus-ring-color, #0072e4) !important;\n    outline-offset: 2px;\n  }\n\n  @media (prefers-reduced-motion: reduce) {\n    .acc-toggle-btn {\n      transition: none;\n    }\n\n    .acc-toggle-btn .acc-toggle-icon svg {\n      transition: none;\n    }\n\n  }\n\n  /* Windows high-contrast themes (forced colors): the system blanks the\n     blue disc and the shadow ring, which left a white figure on white.\n     The button gets an outline in the system's colours and the figure\n     takes the button text colour. */\n  @media (forced-colors: active) {\n    .acc-toggle-btn {\n      border: 2px solid ButtonText !important;\n    }\n\n    .acc-toggle-btn .acc-toggle-icon svg {\n      fill: ButtonText;\n    }\n  }\n";
 
 var reportCSS = "/* The report and Page Structure dialogs, built from the menu's pieces: a\n   light grey sheet, white cards, soft pills and the same type sizes. No\n   primary colour here; these are for reading. They live in the page's\n   own document, not the widget's shadow root, so the theme variables are\n   read with fallbacks. */\n.acc-report-panel {\n  display: none;\n  position: fixed;\n  top: 0;\n  left: 0;\n  right: 0;\n  bottom: 0;\n  z-index: calc(var(--acc-widget-z-index, 100000) + 10);\n  /* The menu's font, when it has been registered; otherwise the device's. */\n  font-family: \"AccessibleWeb Inter\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", sans-serif;\n  font-size: 15px;\n  line-height: 1.5;\n  letter-spacing: normal;\n  word-spacing: normal;\n  color: var(--acc-text-color, #222222);\n  --acc-report-muted: #5b6472;\n  --acc-report-sheet: var(--acc-bg-color, #f3f5f8);\n  --acc-report-card: var(--acc-card-bg, #ffffff);\n  /* A step darker than the dialog's grey, so a hovered white card stands\n     out from both. */\n  --acc-hover-tint: #e7eaee;\n}\n@supports (color: color-mix(in srgb, red 50%, transparent)) {\n  .acc-report-panel {\n    --acc-hover-tint: color-mix(in srgb, var(--acc-hover-color, #c4cad3) 40%, var(--acc-card-bg, #ffffff));\n  }\n}\n.acc-report-panel *,\n.acc-report-panel *::before,\n.acc-report-panel *::after {\n  box-sizing: border-box;\n}\n/* The dialog hangs from a fixed point near the top and grows downward.\n   Centred, it re-centred itself every time a card opened or the results\n   arrived, so everything on it jumped. */\n.acc-report-panel.acc-report-visible {\n  display: flex;\n  align-items: flex-start;\n  justify-content: center;\n}\n.acc-report-overlay {\n  position: absolute;\n  top: 0;\n  left: 0;\n  right: 0;\n  bottom: 0;\n  background: rgba(0, 0, 0, 0.6);\n}\n.acc-report-dialog {\n  position: relative;\n  display: flex;\n  flex-direction: column;\n  overflow: hidden;\n  width: 92%;\n  max-width: 760px;\n  margin-top: 7.5vh;\n  max-height: 85vh;\n  /* dvh tracks the visible area while mobile browser toolbars show. */\n  margin-top: 7.5dvh;\n  max-height: 85dvh;\n  border-radius: 28px;\n  background: var(--acc-report-sheet);\n  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.2);\n}\n.acc-report-header {\n  flex-shrink: 0;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  padding: 16px 24px 12px 28px;\n  padding-inline: 28px 24px;\n  /* A line from edge to edge divides the title from what scrolls. */\n  border-bottom: 1px solid #dde1e7;\n}\n.acc-report-heading {\n  display: flex;\n  flex-direction: row;\n  flex-wrap: wrap;\n  align-items: baseline;\n  gap: 2px 10px;\n  min-width: 0;\n}\n.acc-report-title {\n  margin: 0;\n  font-family: inherit;\n  font-size: 17px;\n  font-weight: 600;\n  line-height: 1.3;\n  letter-spacing: normal;\n  color: var(--acc-text-color, #222222);\n}\n/* The credit sits beside the title, and drops under it when short of room. */\n.acc-report-powered {\n  font-size: 13px;\n  line-height: 1.3;\n  color: var(--acc-report-muted);\n}\n.acc-report-passed {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n}\n.acc-report-passed svg {\n  flex-shrink: 0;\n  width: 16px;\n  height: 16px;\n  fill: #2e7d32;\n  color: #2e7d32;\n}\n.acc-report-close {\n  flex-shrink: 0;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  width: 36px;\n  height: 36px;\n  padding: 0;\n  border: none;\n  border-radius: 50%;\n  background: var(--acc-report-card);\n  box-shadow: 0 1px 2px rgba(31, 41, 51, 0.06);\n  cursor: pointer;\n  transition: background-color 0.15s ease;\n}\n@media (hover: hover) {\n  .acc-report-close:hover {\n    background: var(--acc-hover-tint);\n  }\n}\n.acc-report-close:focus-visible {\n  outline: 2px solid var(--acc-focus-ring-color, #0072e4);\n  outline-offset: 2px;\n}\n.acc-report-close svg {\n  width: 20px;\n  height: 20px;\n  fill: var(--acc-text-color, #222222);\n  color: var(--acc-text-color, #222222);\n}\n.acc-report-content {\n  flex: 1 1 auto;\n  min-height: 0;\n  overflow-y: auto;\n  overscroll-behavior: contain;\n  padding: 12px 24px 24px;\n  scrollbar-width: thin;\n  scrollbar-color: #7c8594 transparent;\n  /* Room for an always-visible scrollbar is kept from the start, so the\n     cards do not shift sideways when one opens and the list gets long\n     enough to scroll. That room comes out of the end padding (measured\n     in openReportPanel), so the cards stay centred. */\n  scrollbar-gutter: stable;\n  padding-inline-end: max(4px, calc(24px - var(--acc-report-gutter, 0px)));\n}\n.acc-report-loading {\n  padding: 40px 16px;\n  text-align: center;\n  color: var(--acc-report-muted);\n}\n.acc-report-error {\n  padding: 24px 16px;\n  text-align: center;\n  color: #c62828;\n}\n.acc-report-summary {\n  display: grid;\n  grid-template-columns: repeat(4, minmax(0, 1fr));\n  gap: 8px;\n}\n.acc-report-stat {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 6px;\n  padding: 18px 8px 16px;\n  border-radius: 22px;\n  background: var(--acc-report-card);\n  box-shadow: 0 1px 2px rgba(31, 41, 51, 0.06);\n  text-align: center;\n}\n.acc-report-stat-value {\n  font-size: 28px;\n  font-weight: 600;\n  line-height: 1.1;\n}\n.acc-report-stat-label {\n  font-size: 13px;\n  line-height: 1.3;\n  color: var(--acc-report-muted);\n  overflow-wrap: anywhere;\n}\n/* Each of these is at least 4.5 to 1 against white. */\n.acc-report-stat.critical .acc-report-stat-value { color: #c62828; }\n.acc-report-stat.serious .acc-report-stat-value { color: #b45309; }\n.acc-report-stat.moderate .acc-report-stat-value { color: #8a6100; }\n.acc-report-stat.minor .acc-report-stat-value { color: #4d7c0f; }\n.acc-report-section {\n  margin-bottom: 24px;\n}\n.acc-report-section:last-child {\n  margin-bottom: 0;\n}\n.acc-report-section-title {\n  margin: 0 0 10px;\n  padding: 0 4px;\n  font-size: 15px;\n  font-weight: 600;\n  color: var(--acc-text-color, #222222);\n}\n.acc-report-note {\n  margin: 0;\n  padding: 0 4px;\n  font-size: 13px;\n  color: var(--acc-report-muted);\n}\n/* The note under a section's title sits close to it, above the cards. */\n.acc-report-section-title + .acc-report-note {\n  margin: -8px 0 10px;\n}\n.acc-report-violation {\n  margin-bottom: 8px;\n  overflow: hidden;\n  border-radius: 22px;\n  background: var(--acc-report-card);\n  box-shadow: 0 1px 2px rgba(31, 41, 51, 0.06);\n}\n.acc-report-violation:last-child {\n  margin-bottom: 0;\n}\n/* A real button, so a card opens with the keyboard. */\n.acc-report-violation-header {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  width: 100%;\n  min-height: 56px;\n  margin: 0;\n  padding: 10px 16px;\n  border: none;\n  border-radius: 22px;\n  background: transparent;\n  font: inherit;\n  color: inherit;\n  text-align: start;\n  cursor: pointer;\n  transition: background-color 0.15s ease;\n}\n@media (hover: hover) {\n  .acc-report-violation-header:hover {\n    background: var(--acc-hover-tint);\n  }\n}\n.acc-report-violation-header:focus-visible {\n  outline: 2px solid var(--acc-focus-ring-color, #0072e4);\n  outline-offset: -2px;\n}\n/* Arrow at the end of the row; it turns over when the card is open. */\n.acc-report-violation-header::after {\n  content: \"\";\n  flex-shrink: 0;\n  width: 8px;\n  height: 8px;\n  margin: 0 4px 3px;\n  border-right: 1.5px solid var(--acc-report-muted);\n  border-bottom: 1.5px solid var(--acc-report-muted);\n  transform: rotate(45deg);\n  transition: transform 0.2s ease;\n}\n.acc-report-violation.expanded .acc-report-violation-header::after {\n  margin: 3px 4px 0;\n  transform: rotate(-135deg);\n}\n/* Soft pills: a light tint with dark text of the same colour. */\n.acc-report-violation-impact {\n  flex-shrink: 0;\n  padding: 4px 10px;\n  border-radius: 999px;\n  font-size: 13px;\n  font-weight: 600;\n  line-height: 1.3;\n}\n.acc-report-violation-impact.critical { background: #fdecea; color: #a61b1b; }\n.acc-report-violation-impact.serious { background: #fff0e0; color: #8f3f00; }\n.acc-report-violation-impact.moderate { background: #fff4cf; color: #6f4e00; }\n.acc-report-violation-impact.minor { background: #edf5df; color: #3d6210; }\n.acc-report-violation-title {\n  flex: 1 1 auto;\n  min-width: 0;\n  font-size: 15px;\n  font-weight: 600;\n  line-height: 1.35;\n  color: var(--acc-text-color, #222222);\n}\n.acc-report-violation-count {\n  flex-shrink: 0;\n  padding: 3px 10px;\n  border-radius: 999px;\n  background: var(--acc-report-sheet);\n  font-size: 13px;\n  line-height: 1.3;\n  color: var(--acc-report-muted);\n  white-space: nowrap;\n}\n.acc-report-violation-details {\n  display: none;\n  padding: 4px 16px 16px;\n}\n.acc-report-violation.expanded .acc-report-violation-details {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 12px;\n}\n.acc-report-violation-desc {\n  margin: 0;\n  font-size: 15px;\n  color: var(--acc-report-muted);\n}\n/* \"How to Fix\" opens the rule's page on another site. */\n.acc-report-violation-help {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  min-height: 36px;\n  padding: 0 14px;\n  border-radius: 18px;\n  background: var(--acc-report-sheet);\n  font-size: 13px;\n  font-weight: 600;\n  line-height: 1.3;\n  color: var(--acc-text-color, #222222);\n  text-decoration: none;\n  transition: background-color 0.15s ease;\n}\n.acc-report-violation-help svg {\n  flex-shrink: 0;\n  width: 16px;\n  height: 16px;\n  fill: currentColor;\n}\n@media (hover: hover) {\n  .acc-report-violation-help:hover {\n    background: #e0e4ea;\n  }\n}\n.acc-report-violation-help:focus-visible {\n  outline: 2px solid var(--acc-focus-ring-color, #0072e4);\n  outline-offset: 2px;\n}\n.acc-report-node {\n  align-self: stretch;\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n}\n/* The element's HTML, set like a code editor: a dark box with a label,\n   a copy button, and soft colours for tags, names and values. */\n.acc-report-code {\n  overflow: hidden;\n  border-radius: 16px;\n  background: #1b2028;\n}\n.acc-report-code-bar {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  height: 40px;\n  padding: 0 6px 0 16px;\n  padding-inline: 16px 6px;\n  border-bottom: 1px solid #2c333d;\n}\n.acc-report-code-lang {\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 12px;\n  line-height: 1;\n  color: #aab3c0;\n}\n.acc-report-copy {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  width: 32px;\n  height: 32px;\n  padding: 0;\n  border: none;\n  border-radius: 10px;\n  background: transparent;\n  cursor: pointer;\n}\n.acc-report-copy svg {\n  width: 18px;\n  height: 18px;\n  fill: #d5dbe3;\n  color: #d5dbe3;\n}\n.acc-report-copy.acc-report-copied svg {\n  fill: #b7e3a8;\n  color: #b7e3a8;\n}\n@media (hover: hover) {\n  .acc-report-copy:hover {\n    background: rgba(255, 255, 255, 0.1);\n  }\n}\n.acc-report-copy:focus-visible {\n  outline: 2px solid #ffffff;\n  outline-offset: -2px;\n}\n.acc-report-node-html {\n  margin: 0;\n  padding: 14px 16px 16px;\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 13px;\n  line-height: 1.6;\n  color: #e6edf3;\n  white-space: pre-wrap;\n  word-break: break-all;\n  direction: ltr;\n  text-align: left;\n}\n.acc-code-punct { color: #8b95a3; }\n.acc-code-tag { color: #f0b37e; }\n.acc-code-attr { color: #c5d1de; }\n.acc-code-value { color: #b7e3a8; }\n.acc-report-node-fix {\n  margin: 0;\n  font-size: 13px;\n  color: var(--acc-text-color, #222222);\n  /* The check's own advice can come as several short lines. */\n  white-space: pre-line;\n}\n.acc-report-node-fix strong {\n  font-weight: 600;\n}\n.acc-report-success {\n  padding: 32px 16px;\n  text-align: center;\n}\n.acc-report-success h3 {\n  margin: 0;\n  font-family: inherit;\n  font-size: 17px;\n  font-weight: 600;\n  line-height: 1.3;\n  color: var(--acc-text-color, #222222);\n}\n.acc-report-success-icon {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  width: 56px;\n  height: 56px;\n  margin: 0 auto 16px;\n  border-radius: 50%;\n  background: #2e7d32;\n}\n.acc-report-success-icon svg {\n  width: 28px;\n  height: 28px;\n  fill: #ffffff;\n  color: #ffffff;\n}\n@media (max-width: 600px) {\n  .acc-report-dialog {\n    width: calc(100% - 16px);\n    margin-top: 5vh;\n    max-height: 90vh;\n    margin-top: 5dvh;\n    max-height: 90dvh;\n  }\n  .acc-report-header {\n    padding: 12px 12px 12px 20px;\n    padding-inline: 20px 12px;\n  }\n  .acc-report-content {\n    padding: 12px 16px 20px;\n    padding-inline-end: max(4px, calc(16px - var(--acc-report-gutter, 0px)));\n  }\n  .acc-report-summary {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n  }\n  /* The pill and the count share the first line; the title gets its own. */\n  .acc-report-violation-header {\n    flex-wrap: wrap;\n    row-gap: 8px;\n    padding: 12px 14px;\n  }\n  .acc-report-violation-title {\n    order: 3;\n    flex-basis: 100%;\n  }\n  .acc-report-violation-count {\n    margin-inline-start: auto;\n  }\n}\n/* Touch input: the close button grows to a 44px target. */\n@media (pointer: coarse) {\n  .acc-report-close {\n    width: 44px;\n    height: 44px;\n  }\n}\n\n/* Windows high-contrast themes: icons take the system's colours (see the\n   same rule in menu.css). */\n@media (forced-colors: active) {\n  .acc-report-panel svg {\n    fill: CanvasText !important;\n    color: CanvasText !important;\n  }\n\n  .acc-report-panel button svg {\n    fill: ButtonText !important;\n    color: ButtonText !important;\n  }\n\n  .acc-report-panel a svg {\n    fill: LinkText !important;\n    color: LinkText !important;\n  }\n}\n";
 
@@ -8429,7 +8483,46 @@ const ttsMethods = {
     return parts.filter(Boolean);
   },
 
-  buildSpeechQueue(text = '') {
+  /**
+   * Split a paragraph into sentences, each keeping its closing punctuation.
+   * Uses Intl.Segmenter where the browser has it (Firefox only from 125); it
+   * follows the language's rules, so it also ends sentences at CJK full stops
+   * such as `。`. Otherwise splits at whitespace after `.`, `!` or `?`.
+   * No regex lookbehind: Safari before 16.4 cannot parse one.
+   * @param {string} paragraph Text of one paragraph.
+   * @param {string} [languageCode] BCP 47 tag of the speech language.
+   * @returns {string[]} Trimmed, non-empty sentences.
+   */
+  splitIntoSentences(paragraph, languageCode) {
+    const text = String(paragraph || '');
+    if (!text) return [];
+    const Segmenter = typeof Intl !== 'undefined' ? Intl.Segmenter : undefined;
+    if (typeof Segmenter === 'function') {
+      try {
+        const segmenter = new Segmenter(languageCode || undefined, { granularity: 'sentence' });
+        const sentences = Array.from(segmenter.segment(text), (part) => part.segment.trim()).filter(Boolean);
+        if (sentences.length) return sentences;
+      } catch {
+        // An unknown language tag throws a RangeError; use the plain split.
+      }
+    }
+    // The capture group keeps each split's punctuation: [text, mark, text, mark, ..., text].
+    const pieces = text.split(/([.!?])\s+/);
+    const sentences = [];
+    for (let index = 0; index < pieces.length; index += 2) {
+      sentences.push(pieces[index] + (pieces[index + 1] || ''));
+    }
+    return sentences.filter(Boolean);
+  },
+
+  /**
+   * Turn readable text into speech chunks of at most 240 characters,
+   * breaking at paragraph and sentence boundaries where possible.
+   * @param {string} [text] Text to read, paragraphs separated by blank lines.
+   * @param {string} [languageCode] BCP 47 tag of the speech language, for sentence splitting.
+   * @returns {string[]} Up to 300 chunks in reading order.
+   */
+  buildSpeechQueue(text = '', languageCode) {
     const normalized = this.normalizeReadableText(text);
     if (!normalized) return [];
 
@@ -8442,7 +8535,7 @@ const ttsMethods = {
     const queue = [];
 
     paragraphs.forEach((paragraph) => {
-      const sentences = paragraph.split(/(?<=[.!?])\s+/).filter(Boolean);
+      const sentences = this.splitIntoSentences(paragraph, languageCode);
       const sentenceList = sentences.length ? sentences : [paragraph];
       let chunk = '';
 
@@ -8471,6 +8564,7 @@ const ttsMethods = {
     const synth = window.speechSynthesis;
     const voices = synth.getVoices?.() || [];
     if (!voices.length) return null;
+    if (this.usesLocalVoicesOnly()) return this.resolveLocalSpeechVoice(voices, languageCode);
 
     const preferredVoiceName = String(this.nativeTtsConfig?.preferredVoiceName || '').trim().toLowerCase();
     if (preferredVoiceName) {
@@ -8496,6 +8590,90 @@ const ttsMethods = {
     const byPrimary = voices.find((voice) => String(voice.lang || '').toLowerCase().startsWith(primary));
     const defaultVoice = voices.find((voice) => voice.default);
     return localExact || exact || localByPrimary || byPrimary || defaultVoice || voices[0];
+  },
+
+  // With ttsLocalVoicesOnly the language comes first: only local voices that
+  // speak the requested language (any regional variant) are candidates, and
+  // ttsNativeVoiceName only chooses among them. null when none fits.
+  resolveLocalSpeechVoice(voices, languageCode) {
+    const { preferredVoiceName, preferredVoiceLang } = this.nativeTtsConfig;
+    const target = this.parseSpeechLocale(this.normalizeSpeechLanguage(preferredVoiceLang || languageCode));
+    if (!target) return null;
+    const candidates = voices.filter((voice) => (
+      voice.localService && this.parseSpeechLocale(voice.lang)?.language === target.language
+    ));
+
+    const name = preferredVoiceName.toLowerCase();
+    const byName = name && (
+      candidates.find((voice) => voice.name.toLowerCase() === name) ||
+      candidates.find((voice) => voice.name.toLowerCase().includes(name))
+    );
+    const sameRegion = candidates.find((voice) => this.parseSpeechLocale(voice.lang).region === target.region);
+    return byName || sameRegion || candidates[0] || null;
+  },
+
+  // A voice's language tag as { language, region }, or null when it is not
+  // a valid tag. Intl.Locale maps old codes (iw-IL is he, in-ID is id).
+  // Some Android voices write en_US, and Norwegian voices are nb (Bokmål)
+  // where the widget's language is no.
+  parseSpeechLocale(tag) {
+    try {
+      const { language, region } = new Intl.Locale(String(tag).replace(/_/g, '-'));
+      return { language: language === 'nb' ? 'no' : language, region };
+    } catch {
+      return null;
+    }
+  },
+
+  // With ttsLocalVoicesOnly, text is only spoken by a voice on the visitor's
+  // device (SpeechSynthesisVoice.localService). Other voices can send the
+  // text to the browser maker's speech service.
+  usesLocalVoicesOnly() {
+    return this.nativeTtsConfig?.localVoicesOnly === true;
+  },
+
+  // false when the device has no local voice for the language, null while
+  // the browser is still loading its voices.
+  hasLocalVoiceFor(languageCode) {
+    if (!(window.speechSynthesis.getVoices?.() || []).length) return null;
+    return Boolean(this.resolveSpeechVoice(languageCode));
+  },
+
+  turnOffTtsWithoutLocalVoice() {
+    this.stopSpeech();
+    this.stopTtsClickMode();
+    this.updateState({ 'text-to-speech': false });
+    this.setLevelTileUI(this.queryWidget('.acc-menu'), 'text-to-speech', -1);
+    this.announce(this.translate('No voice for this language is installed on this device'));
+  },
+
+  // Browsers load their voices after the first getVoices() call (Chrome takes
+  // a few hundred milliseconds). Wait for them at most 2 seconds, then read
+  // the selection made last: a later click only moves the wait on to its own
+  // session, and stopSpeech() ends the wait without reading.
+  waitForTtsVoices(sessionId) {
+    if (this.ttsVoiceWait) {
+      this.ttsVoiceWait.sessionId = sessionId;
+      return;
+    }
+    const synth = window.speechSynthesis;
+    const wait = { sessionId, timer: null, listener: null };
+    wait.listener = () => {
+      this.clearTtsVoiceWait();
+      if (wait.sessionId !== this.ttsSessionId) return;
+      this.speakNextTtsChunk(wait.sessionId, { voicesWaited: true });
+    };
+    wait.timer = setTimeout(wait.listener, 2000);
+    synth.addEventListener?.('voiceschanged', wait.listener);
+    this.ttsVoiceWait = wait;
+  },
+
+  clearTtsVoiceWait() {
+    const wait = this.ttsVoiceWait;
+    if (!wait) return;
+    clearTimeout(wait.timer);
+    window.speechSynthesis?.removeEventListener?.('voiceschanged', wait.listener);
+    this.ttsVoiceWait = null;
   },
 
   getSpeechTargetFromEvent(event) {
@@ -8555,6 +8733,11 @@ const ttsMethods = {
     this.startSpeechPlayback({ restart: true });
   },
 
+  /**
+   * Build the speech queue from the cached text, or from the page's
+   * readable content, in the widget's language.
+   * @returns {boolean} Whether there is anything to read.
+   */
   ensureTtsQueue() {
     const text = this.ttsTextCache || this.getReadableContent();
     if (!text) {
@@ -8563,12 +8746,12 @@ const ttsMethods = {
       return false;
     }
     this.ttsTextCache = text;
-    this.ttsQueue = this.buildSpeechQueue(text);
+    this.ttsQueue = this.buildSpeechQueue(text, this.normalizeSpeechLanguage(this.loadConfig().lang || 'en'));
     this.ttsQueueIndex = 0;
     return this.ttsQueue.length > 0;
   },
 
-  speakNextTtsChunk(sessionId) {
+  speakNextTtsChunk(sessionId, { voicesWaited = false } = {}) {
     if (!this.supportsSpeechSynthesis()) return;
     if (sessionId !== this.ttsSessionId) return;
 
@@ -8590,6 +8773,14 @@ const ttsMethods = {
     utterance.lang = this.normalizeSpeechLanguage(this.loadConfig().lang || 'en');
     if (!this.ttsVoice || this.ttsVoice.lang?.toLowerCase() !== utterance.lang.toLowerCase()) {
       this.ttsVoice = this.resolveSpeechVoice(utterance.lang);
+    }
+    if (!this.ttsVoice && this.usesLocalVoicesOnly()) {
+      if (this.hasLocalVoiceFor(utterance.lang) === null && !voicesWaited) {
+        this.waitForTtsVoices(sessionId);
+        return;
+      }
+      this.turnOffTtsWithoutLocalVoice();
+      return;
     }
     if (this.ttsVoice) {
       utterance.voice = this.ttsVoice;
@@ -8658,6 +8849,7 @@ const ttsMethods = {
   stopSpeech() {
     const synth = this.supportsSpeechSynthesis() ? window.speechSynthesis : null;
     this.ttsSessionId += 1;
+    this.clearTtsVoiceWait();
     if (synth && (synth.speaking || synth.paused)) {
       synth.cancel();
     }
@@ -8683,9 +8875,16 @@ const ttsMethods = {
       synth.getVoices();
     }
 
+    const lang = this.normalizeSpeechLanguage(this.loadConfig().lang || 'en');
+    if (this.usesLocalVoicesOnly() && this.hasLocalVoiceFor(lang) === false) {
+      this.turnOffTtsWithoutLocalVoice();
+      return false;
+    }
+
     this.startTtsClickMode();
     this.ttsStatus = 'idle';
     if (isUserToggle) this.announceTtsState(true);
+    return true;
   },
 
   announceTtsState(active) {
@@ -8700,6 +8899,7 @@ const ttsMethods = {
     const lang = this.normalizeSpeechLanguage(this.loadConfig().lang || 'en');
     utterance.lang = lang;
     const voice = this.resolveSpeechVoice(lang);
+    if (!voice && this.usesLocalVoicesOnly()) return;
     if (voice) {
       utterance.voice = voice;
     }
@@ -10150,12 +10350,15 @@ const visualFilterMethods = {
         const newIndex = this.getTtsSpeedLevel(this.retrieveState('text-to-speech')) + 1;
         const speedKey = newIndex < feature.levels ? feature.values[newIndex] : false;
         this.userInitiatedToggleKey = featureKey;
+        let started;
         try {
           this.updateState({ 'text-to-speech': speedKey });
-          this.enableTextToSpeech(speedKey);
+          started = this.enableTextToSpeech(speedKey) !== false;
         } finally {
           this.userInitiatedToggleKey = null;
         }
+        // Refused for want of a local voice: the tile is off and the reason announced.
+        if (speedKey && !started) return;
         this.setLevelTileUI(menu, featureKey, speedKey ? newIndex : -1);
         this.announceFeatureState(button.getAttribute('aria-label'), !!speedKey);
         return;
@@ -12828,6 +13031,7 @@ class AccessibleWebWidget {
     this.ttsQueueIndex = 0;
     this.ttsSessionId = 0;
     this.ttsVoice = null;
+    this.ttsVoiceWait = null;
 
 
     // Simplify layout state
@@ -13081,7 +13285,8 @@ class AccessibleWebWidget {
         options.ttsNativeVoiceLang.trim()
       ) ? options.ttsNativeVoiceLang.trim() : '',
       rate: options.ttsRate,
-      pitch: options.ttsPitch
+      pitch: options.ttsPitch,
+      localVoicesOnly: options.ttsLocalVoicesOnly === true
     };
 
     if (this.options.offset) {
