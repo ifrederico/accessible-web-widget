@@ -3,17 +3,6 @@
 /** @type {{ [methodName: string]: (this: AccessibleWebWidget, ...args: any[]) => any }} */
 export const stateMethods = {
 
-  storageAvailable() {
-      try {
-        const test = '__test__';
-        localStorage.setItem(test, test);
-        localStorage.removeItem(test);
-        return true;
-      } catch {
-        return false;
-      }
-    },
-
   fetchCookie(name) {
       const cookieName = name + "=";
       try {
@@ -342,13 +331,11 @@ export const stateMethods = {
         return;
       }
       const value = JSON.stringify(this.widgetConfig);
-      if (this.storageAvailable()) {
-        try {
-          localStorage.setItem(this.cookieKey, value);
-          return;
-        } catch {
-          // Quota exceeded: fall back to the cookie below.
-        }
+      try {
+        localStorage.setItem(this.cookieKey, value);
+        return;
+      } catch {
+        // Blocked or full: fall back to the cookie below if allowed.
       }
       if (!this.usesCookieFallback()) return;
       this.storeCookie(this.cookieKey, value, 365);
@@ -394,27 +381,15 @@ export const stateMethods = {
     },
 
   fetchSavedConfig() {
-      if (this.options?.saveAfterChoice === true) {
-        // Read without storageAvailable(): its test write would store something
-        // on the device before the visitor has chosen anything. Where storage
-        // is blocked, getItem throws just as setItem does.
-        try {
-          const stored = localStorage.getItem(this.cookieKey);
-          if (stored) return stored;
-        } catch {
-          // Blocked: try the cookie below.
-        }
-      } else if (this.storageAvailable()) {
-        try {
-          const stored = localStorage.getItem(this.cookieKey);
-          if (stored) return stored;
-        } catch (e) {
-          console.warn('localStorage failed, falling back to cookies:', e);
-        }
+      // A full store is still readable. Probing it with a write would
+      // hide earlier choices and could overwrite them during startup.
+      try {
+        const stored = localStorage.getItem(this.cookieKey);
+        if (stored) return stored;
+      } catch {
+        // Access blocked: try the cookie below if allowed.
       }
-      if (!this.usesCookieFallback()) return "{}";
-      const cookieVal = this.fetchCookie(this.cookieKey);
-      return cookieVal && cookieVal !== "" ? cookieVal : "{}";
+      return this.usesCookieFallback() ? this.fetchCookie(this.cookieKey) : "{}";
     },
 
   usesCookieFallback() {

@@ -108,7 +108,7 @@ A visitor's settings are saved in `localStorage`, so they come back on later vis
 ```
 
 - `cookieFallback: false` never puts settings in a cookie. Where `localStorage` is refused, settings then last until the next page load, and visitors choose them again on each page. A cookie from earlier visits is removed, since it would still be sent to your server.
-- `saveAfterChoice: true` writes nothing to the visitor's device until they change something; from then on, settings are saved as usual. Reset removes them. A feature the visitor switched off still counts as a choice. System preferences such as reduced motion still apply on every page.
+- `saveAfterChoice: true` only saves settings once the visitor makes a choice. Switching a feature off counts as a choice. Reset clears feature choices and removes the saved entry if no language or button preference remains. System preferences such as reduced motion still apply on every page.
 
 ### Content Security Policy
 
