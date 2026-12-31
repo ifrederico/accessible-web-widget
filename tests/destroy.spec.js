@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
 
 // Records the listeners the widget's own script adds to window, document
-// and media queries, and drops each one again when it is removed, aborted
-// through its signal, or fires once. Listeners added by the page itself
+// and media queries, and drops each one when removed or fired once.
+// Simulate browsers that ignore the signal option. Listeners added by the page itself
 // (or by Playwright) are left out: their stack does not pass through the
 // widget bundle.
 const trackWidgetListeners = (page) => page.addInitScript(() => {
@@ -20,7 +20,7 @@ const trackWidgetListeners = (page) => page.addInitScript(() => {
       const drop = () => records.delete(record);
       if (options && typeof options === 'object') {
         if (options.once) add.call(this, type, drop, { once: true, capture: record.capture });
-        if (options.signal) add.call(options.signal, 'abort', drop, { once: true });
+        if (options.signal) options = { ...options, signal: undefined };
       }
     }
     return add.call(this, type, listener, options);
@@ -138,4 +138,83 @@ test('a destroyed widget stays down', async ({ page }) => {
   }, widget).then((opened) => expect(opened).toBe(false));
   await expect(page.locator('#acc-widget-host')).toHaveCount(0);
   await expect(page.locator('.acc-toggle-btn')).toHaveCount(0);
+});
+
+test('destroy detaches pending image listeners before the widget restarts', async ({ page }) => {
+  await page.goto('index.html');
+  const result = await page.evaluate(() => {
+    const img = new Image();
+    img.src = 'pending.gif';
+    document.body.appendChild(img);
+    const current = window.AccessibleWebWidget.instance;
+    current.pauseMotion(true);
+    current.destroy();
+    // A late event during a new session must not reach the old instance.
+    let called = false;
+    current.freezeGifImage = () => { called = true; };
+    new window.AccessibleWebWidget().startAccessibleWebWidget();
+    window.AccessibleWebWidget.instance.pauseMotion(true);
+    img.dispatchEvent(new Event('load'));
+    return called;
+  });
+  expect(result).toBe(false);
+});
+
+test('destroy before DOMContentLoaded removes the pending auto-start listener', async ({ page }) => {
+  await trackWidgetListeners(page);
+  await page.route('**/early-destroy.html', route => route.fulfill({
+    contentType: 'text/html',
+    body: `<!doctype html><script src="/dist/accessible-web-widget.js"></script>
+      <script>
+        AccessibleWebWidget.instance.destroy();
+        window.listenerCount = window.__accListeners.size;
+      </script>`
+  }));
+  await page.goto('early-destroy.html');
+  expect(await page.evaluate(() => window.listenerCount)).toBe(0);
+  await expect(page.locator('#acc-widget-host')).toHaveCount(0);
+  expect(await page.evaluate(() => document.adoptedStyleSheets.length)).toBe(0);
+});
+
+test('destroy removes the pending developer mode load listener without a signal', async ({ page }) => {
+  await trackWidgetListeners(page);
+  await page.addInitScript(() => {
+    window.axe = { run: async () => ({ violations: [] }) };
+  });
+  await page.route('**/dev-destroy.html*', route => route.fulfill({
+    contentType: 'text/html',
+    body: `<!doctype html><body><script data-acc-dev-tools src="/dist/accessible-web-widget.js"></script>
+      <script>
+        document.addEventListener('DOMContentLoaded', () => {
+          window.loadListener = [...window.__accListeners].some(r => r.target === window && r.type === 'load');
+          AccessibleWebWidget.instance.destroy();
+          window.listenerCount = window.__accListeners.size;
+        });
+      </script>`
+  }));
+  await page.goto('dev-destroy.html?acc-dev');
+  expect(await page.evaluate(() => window.loadListener)).toBe(true);
+  expect(await page.evaluate(() => window.listenerCount)).toBe(0);
+});
+
+test('destroy after a second script load restores the original page styles', async ({ page }) => {
+  await page.route('**/double-widget.html', route => route.fulfill({
+    contentType: 'text/html',
+    body: `<!doctype html><html style="--acc-primary-color: red !important; --acc-page: green">
+      <body><script src="/dist/accessible-web-widget.js"></script>
+      <script src="/dist/accessible-web-widget.js"></script></body></html>`
+  }));
+  await page.goto('double-widget.html');
+  await expect(page.locator('#acc-widget-host')).toHaveCount(1);
+  const restored = await page.evaluate(() => {
+    window.AccessibleWebWidget.instance.destroy();
+    const style = document.documentElement.style;
+    return {
+      sheets: document.adoptedStyleSheets.length,
+      color: style.getPropertyValue('--acc-primary-color'),
+      priority: style.getPropertyPriority('--acc-primary-color'),
+      page: style.getPropertyValue('--acc-page')
+    };
+  });
+  expect(restored).toEqual({ sheets: 0, color: 'red', priority: 'important', page: 'green' });
 });

@@ -203,18 +203,23 @@ export const styleMethods = {
       '--acc-button-size': this.widgetTheme.buttonSize
     };
 
+    const style = document.documentElement.style;
+    if (!this.originalThemeVariables) this.originalThemeVariables = new Map();
     Object.entries(vars).forEach(([key, value]) => {
-      document.documentElement.style.setProperty(key, value);
+      if (!this.originalThemeVariables.has(key)) {
+        this.originalThemeVariables.set(key, [style.getPropertyValue(key), style.getPropertyPriority(key)]);
+      }
+      style.setProperty(key, value);
     });
   },
 
-  // Takes the variables applyThemeVariables() wrote on <html> off again.
+  // Restore only the properties we touched, including any inline values
+  // the host page had before the widget started.
   clearThemeVariables() {
-    if (typeof document === 'undefined') return;
+    if (!this.originalThemeVariables || typeof document === 'undefined') return;
     const style = document.documentElement.style;
-    Array.from(style)
-      .filter((name) => name.startsWith('--acc-'))
-      .forEach((name) => style.removeProperty(name));
+    this.originalThemeVariables.forEach(([value, priority], key) => style.setProperty(key, value, priority));
+    this.originalThemeVariables.clear();
   },
 
   // Removes every stylesheet injectStyle() added to the document.

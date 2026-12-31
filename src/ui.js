@@ -1124,6 +1124,7 @@ export const uiMethods = {
   // it is already hidden, or from a host page's "show accessibility
   // options" control.
   showButton() {
+      if (this.destroyed) return;
       this.setLauncherHiddenByVisitor(false);
     },
 
@@ -1237,14 +1238,17 @@ export const uiMethods = {
       }
     },
 
+  // Older browsers ignore the signal option. Keep the same handler and
+  // capture setting for explicit removal, including before DOMContentLoaded.
+  addLifecycleListener(target, type, handler, options) {
+    target.addEventListener(type, handler, options);
+    this.lifecycleListeners.push(() => target.removeEventListener(type, handler, options));
+  },
+
   displayWidget(options) {
     try {
       this.applyThemeVariables();
       this.registerStaticStyles();
-      // The widget's own listeners on document and window share this
-      // signal, so destroy() removes them all with one abort().
-      this.lifecycleController = typeof AbortController === 'function' ? new AbortController() : null;
-      const signal = this.lifecycleController ? this.lifecycleController.signal : undefined;
 
       const widgetTemplate = `
         <div class="acc-widget">
@@ -1326,11 +1330,11 @@ export const uiMethods = {
             });
           };
           if (document.readyState === 'complete') {
-            setTimeout(rerunDevScan, 250);
+            this.devScanTimer = setTimeout(rerunDevScan, 250);
           } else {
-            window.addEventListener('load', () => {
-              setTimeout(rerunDevScan, 150);
-            }, { once: true, signal });
+            this.addLifecycleListener(window, 'load', () => {
+              this.devScanTimer = setTimeout(rerunDevScan, 150);
+            }, { once: true });
           }
         } else if (this.isDevToolsRequested()) {
           console.info("AccessibleWeb Widget: developer tools are off on this site. Add data-acc-dev-tools to the widget's script tag (or devTools: true to its options) to use ?acc-dev.");
@@ -1340,21 +1344,21 @@ export const uiMethods = {
         const trackInputModality = (event) => {
           this.lastInputWasPointer = event.type === 'pointerdown';
         };
-        document.addEventListener('pointerdown', trackInputModality, { capture: true, passive: true, signal });
-        document.addEventListener('keydown', trackInputModality, { capture: true, passive: true, signal });
+        this.addLifecycleListener(document, 'pointerdown', trackInputModality, { capture: true, passive: true });
+        this.addLifecycleListener(document, 'keydown', trackInputModality, { capture: true, passive: true });
 
         // A click that opens the menu (the skip link, a page button calling
         // open()) reaches the listener below with the menu already open. Capture
         // runs first, so it records whether the menu was open before the click.
         let menuWasOpenAtClickStart = false;
-        document.addEventListener('click', () => {
+        this.addLifecycleListener(document, 'click', () => {
           menuWasOpenAtClickStart = this.isMenuOpen();
-        }, { capture: true, signal });
+        }, { capture: true });
 
         // Add a click handler to the document to blur the toggle button when clicking outside.
         // e.target is retargeted to the shadow host for clicks inside the shadow
         // root, so resolve the real click path via composedPath().
-        document.addEventListener('click', (e) => {
+        this.addLifecycleListener(document, 'click', (e) => {
           const toggleBtn = this.widgetToggleButton;
           const path = typeof e.composedPath === 'function' ? e.composedPath() : [e.target];
           const clickedToggle = toggleBtn ? path.includes(toggleBtn) : false;
@@ -1369,7 +1373,7 @@ export const uiMethods = {
           } else if (toggleBtn && !clickedToggle) {
             toggleBtn.blur();
           }
-        }, { signal });
+        });
         
         return widget;
       } catch (e) {
@@ -1486,20 +1490,19 @@ export const uiMethods = {
   // widget back.
   destroy() {
       if (this.destroyed || typeof document === 'undefined') return;
+      this.destroyed = true;
+      this.lifecycleListeners.forEach(remove => remove());
+      this.lifecycleListeners = [];
+      clearTimeout(this.devScanTimer);
       try {
         this.close();
         this.closeReportPanel();
       } catch (e) {
         console.warn('Error closing the widget before destroy:', e);
       }
-      this.destroyed = true;
       try {
-        this.clearPageEffects();
         this.clearSystemPreferenceListeners();
-        if (this.lifecycleController) {
-          this.lifecycleController.abort();
-          this.lifecycleController = null;
-        }
+        if (this.shadowHost) this.clearPageEffects();
         if (this.menuKeyListener) {
           document.removeEventListener('keydown', this.menuKeyListener, true);
           this.menuKeyListener = null;

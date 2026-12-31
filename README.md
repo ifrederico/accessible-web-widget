@@ -89,9 +89,9 @@ If you already have a toolbar or footer link for accessibility, hide the floatin
 
 ### Remove the widget (single-page apps)
 
-`AccessibleWebWidget.instance.destroy()` takes the widget off the page as if it had never loaded: the button and panel, every option's effect on the page, and the listeners, observers, styles, and fonts the widget added. The visitor's saved settings stay. `AccessibleWebWidget.instance` is `null` afterwards.
+`AccessibleWebWidget.instance.destroy()` removes the button, panels, page effects, listeners, observers, styles and fonts the widget added. It keeps the visitor's saved settings and sets `AccessibleWebWidget.instance` to `null`. If developer mode loaded axe-core, that script stays available to the page.
 
-To bring the widget back, start a new one. It applies the saved settings again and becomes `AccessibleWebWidget.instance`:
+Start a new widget to reapply the saved settings and set `AccessibleWebWidget.instance` again.
 
 ```js
 AccessibleWebWidget.instance?.destroy();

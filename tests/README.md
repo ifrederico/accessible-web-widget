@@ -37,10 +37,10 @@ Playwright smoke coverage for critical behavior.
   nothing is read once Text to Speech is turned off; a cloud voice still
   reads without the option
 - Reset: count badge and disabled state when nothing is on
-- `destroy()` (`destroy.spec.js`): removes the widget, every option's
-  effect on the page, its styles, theme variables, menu font and
-  listeners (tracked through an init script), keeps saved settings, and a
-  new widget started afterwards brings one button and the same listeners
+- `destroy()` (`destroy.spec.js`) removes page effects and listeners even
+  when the browser ignores listener signals. Tests cover early teardown,
+  pending loads, duplicate scripts, restoring page styles and restarting
+  with saved settings.
 - launcher theme (`theme.spec.js`): the default look unchanged, a light brand
   colour with a dark `textColorInverted` on the icon and inner ring,
   `focusRingColor` on the focus outline, and system colours winning in

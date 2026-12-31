@@ -585,12 +585,16 @@ export const coreFeatureMethods = {
     const src = img.currentSrc || img.src || '';
     if (!/\.gif($|[?#])/i.test(src) && !/^data:image\/gif/i.test(src)) return;
     if (!img.complete || !img.naturalWidth) {
-      if (img.getAttribute('data-acc-gif-pending')) return;
-      img.setAttribute('data-acc-gif-pending', 'true');
-      img.addEventListener('load', () => {
-        img.removeAttribute('data-acc-gif-pending');
-        if (this.isMotionPauseActive()) this.freezeGifImage(img);
-      }, { once: true });
+      if (this.pendingGifs.has(img)) return;
+      const finish = (event) => {
+        img.removeEventListener('load', finish);
+        img.removeEventListener('error', finish);
+        this.pendingGifs.delete(img);
+        if (event?.type === 'load' && this.isMotionPauseActive()) this.freezeGifImage(img);
+      };
+      this.pendingGifs.set(img, finish);
+      img.addEventListener('load', finish);
+      img.addEventListener('error', finish);
       return;
     }
     try {
@@ -622,6 +626,7 @@ export const coreFeatureMethods = {
   },
 
   unfreezeGifImages() {
+    this.pendingGifs.forEach(finish => finish());
     (this.frozenGifs || []).forEach(({ img, canvas, inlineDisplay }) => {
       if (canvas) canvas.remove();
       if (img) {

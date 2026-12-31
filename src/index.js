@@ -127,7 +127,8 @@ class AccessibleWebWidget {
     this.reportPreviousFocus = null;
     this.reportKeyListener = null;
 
-    // System preference state
+    // Listener cleanup for this instance and for system preferences
+    this.lifecycleListeners = [];
     this.systemPreferenceListeners = [];
     this.systemPreferenceMediaQueries = {};
 
@@ -339,6 +340,7 @@ class AccessibleWebWidget {
     // Stop Animations media state (paused videos / frozen GIFs)
     this.motionPauseObserver = null;
     this.frozenGifs = [];
+    this.pendingGifs = new Map();
 
     // Text magnifier state
     this.magnifierElement = null;
@@ -495,7 +497,9 @@ if (typeof window !== 'undefined') {
   }
 }
 
-if (typeof document !== 'undefined') {
+// A second script must not install another set of styles or a pending
+// auto-start listener behind the live instance.
+if (typeof document !== 'undefined' && !AccessibleWebWidget.instance) {
   const configuredOptions = (
     typeof window !== 'undefined' &&
     window.AccessibleWebWidgetOptions &&
@@ -515,16 +519,12 @@ if (typeof document !== 'undefined') {
   /** @type {AccessibleWebWidgetInstance} */
   const widgetInstance = new AccessibleWebWidget(globalAutoInitOptions);
   // Programmatic access for host pages: AccessibleWebWidget.instance.open()
-  // / .close() / .toggle() (pairs with the hideButton option). Never clobber
-  // an instance that a first copy of the script already started — this one's
-  // startAccessibleWebWidget() will see the existing host and no-op.
-  if (!AccessibleWebWidget.instance) {
-    AccessibleWebWidget.instance = widgetInstance;
-  }
+  // / .close() / .toggle() (pairs with the hideButton option).
+  AccessibleWebWidget.instance = widgetInstance;
   if (document.readyState === 'complete' || document.readyState === 'interactive') {
     widgetInstance.startAccessibleWebWidget();
   } else {
-    document.addEventListener('DOMContentLoaded', () => widgetInstance.startAccessibleWebWidget(), { once: true });
+    widgetInstance.addLifecycleListener(document, 'DOMContentLoaded', () => widgetInstance.startAccessibleWebWidget(), { once: true });
   }
 }
 
