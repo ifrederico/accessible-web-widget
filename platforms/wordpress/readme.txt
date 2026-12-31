@@ -4,7 +4,7 @@ Tags: accessibility, a11y, widget, contrast, text-to-speech
 Requires at least: 5.0
 Tested up to: 7.1
 Requires PHP: 7.2
-Stable tag: 1.8.2
+Stable tag: 1.9.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -16,7 +16,7 @@ Handrail is a small floating panel that gives your visitors accessibility contro
 
 Everything the widget needs is bundled with the plugin and served from your own site — the widget script, the OpenDyslexic font, and the optional audit engine. No external requests, no CDNs, no tracking, no accounts. Configure position, button size, and language from Settings > Handrail Accessibility Widget.
 
-The widget is free and open source (MIT), with no paid tier. Visitor preferences are stored locally in their browser and never sent anywhere.
+The widget is free and open source (MIT), with no paid tier. It stores visitor preferences in the browser. See the FAQ below for how settings are saved.
 
 Note: this widget is a complement to — not a substitute for — real accessibility work (semantic HTML, ARIA, keyboard navigation, alt text). It does not guarantee compliance with WCAG, ADA, Section 508, or any other standard.
 
@@ -38,7 +38,7 @@ From your own site. The widget script, the OpenDyslexic font, and the audit engi
 
 = Does the plugin collect any data? =
 
-No. There is no tracking, no analytics, and no phoning home. Visitor preferences (such as font size or contrast choices) are stored in their own browser.
+The plugin has no tracking or analytics. It saves preferences such as font size, contrast and selected profiles in the visitor's browser using localStorage. If the browser blocks writes or storage is full, the widget falls back to an accweb cookie. The browser sends that cookie to your site with requests.
 
 == Source Code ==
 
@@ -55,6 +55,14 @@ The bundled JavaScript is built from public, human-readable source code:
 1. The Handrail panel open on a page — accessibility profiles, text-to-speech, and text controls.
 
 == Changelog ==
+
+= 1.9.0 =
+* Saved preferences now survive a page reload when browser storage is full. Developers can use cookieFallback to disable the settings cookie and saveAfterChoice to wait for a visitor's first choice before saving.
+* Stop Animations now covers more spinners, script animations and inline SVG animations. It also turns off CSS smooth scrolling on the document root. Scripts can still request smooth scrolling explicitly.
+* Selected controls can use a separate activeColor. Secondary text and control borders adapt to the theme in browsers that support color mixing. The language list keeps its fallback colors in older browsers.
+* Developers can use fontFamily to set the typeface for the panel and report.
+* Single-page apps can call AccessibleWebWidget.instance.destroy() to remove the widget and its page effects while keeping saved preferences for the next visit.
+* Thanks to @schlch for these contributions.
 
 = 1.8.2 =
 * Fixed the widget not loading at all (no button and no menu) in Safari older than 16.4, and on iPhones and iPads with iOS older than 16.4. Thanks to @schlch for the fix.

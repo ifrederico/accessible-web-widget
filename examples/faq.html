@@ -96,9 +96,12 @@
                 <details class="faq-item">
                     <summary class="faq-question">Does the widget collect any data or use cookies?</summary>
                     <div class="faq-answer">
-                        <p>No. The widget runs entirely in the visitor's browser. It doesn't phone home, set tracking
-                            cookies, or collect any personal information. User preferences are stored locally in the browser
-                            using localStorage.</p>
+                        <p>The widget has no tracking or analytics. It saves preferences in the visitor's browser using
+                            <code>localStorage</code>. If storage is full or blocked, it can save those settings, including
+                            selected profiles, in an <code>accweb</code> cookie that the browser sends to your site.</p>
+                        <p>Add <code>data-acc-cookie-fallback="false"</code> to the script tag to disable that cookie.
+                            Add <code>data-acc-save-after-choice="true"</code> to wait for a visitor's first choice
+                            before saving preferences.</p>
                     </div>
                 </details>
 
@@ -115,7 +118,7 @@
                     <div class="faq-answer">
                         <p>Add one script tag to your HTML:</p>
                         <div class="faq-code">
-                            <code>&lt;script src="https://cdn.jsdelivr.net/gh/ifrederico/accessible-web-widget@1.8.2/dist/accessible-web-widget.min.js"&gt;&lt;/script&gt;</code>
+                            <code>&lt;script src="https://cdn.jsdelivr.net/gh/ifrederico/accessible-web-widget@1.9.0/dist/accessible-web-widget.min.js"&gt;&lt;/script&gt;</code>
                         </div>
                         <p>No configuration required. For more control, you can pin a specific version or self-host the
                             file.</p>

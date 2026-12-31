@@ -1,5 +1,5 @@
 /*!
- * AccessibleWeb Widget v1.8.2
+ * AccessibleWeb Widget v1.9.0
  * https://github.com/ifrederico/accessible-web-widget
  *
  * Copyright (c) 2025 ifrederico
@@ -20,6 +20,7 @@ const WIDGET_THEME = {
       backgroundColor: '#f3f5f8',
       textColor: '#222222',
       textColorInverted: '#ffffff',
+      fontFamily: '',                 // empty: Inter, or the system font with menuFont: "system"
       
       // UI elements
       buttonSize: '48px',
@@ -29,7 +30,7 @@ const WIDGET_THEME = {
       
       // Interactive states
       hoverColor: '#c4cad3',          // Neutral grey; blue is kept for "on" and keyboard focus
-      activeColor: '#0049a5',         // Use dark blue for active
+      activeColor: '',                // options that are on, on the card; empty: primaryColor
       
       // Feedback colors
       successColor: '#2e7d32', // Green
@@ -6228,17 +6229,6 @@ const SUPPORTED_LANGUAGES = [
 /** @type {{ [methodName: string]: (this: AccessibleWebWidget, ...args: any[]) => any }} */
 const stateMethods = {
 
-  storageAvailable() {
-      try {
-        const test = '__test__';
-        localStorage.setItem(test, test);
-        localStorage.removeItem(test);
-        return true;
-      } catch {
-        return false;
-      }
-    },
-
   fetchCookie(name) {
       const cookieName = name + "=";
       try {
@@ -6369,7 +6359,8 @@ const stateMethods = {
       const options = {};
       if (typeof document === 'undefined') return options;
   
-      const attributes = ['lang', 'position', 'offset', 'size', 'icon', 'nonce', 'hide-button', 'dev-tools'];
+      const attributes = ['lang', 'position', 'offset', 'size', 'icon', 'nonce', 'hide-button', 'dev-tools', 'save-after-choice', 'cookie-fallback'];
+      const scriptOnlyAttributes = ['dev-tools', 'save-after-choice', 'cookie-fallback'];
   
       const assignValue = (key, value) => {
         if (value === null || typeof value === 'undefined') return;
@@ -6414,6 +6405,14 @@ const stateMethods = {
             options.devTools = String(value).trim().toLowerCase() !== 'false';
             break;
           }
+          case 'save-after-choice': {
+            options.saveAfterChoice = String(value).trim().toLowerCase() !== 'false';
+            break;
+          }
+          case 'cookie-fallback': {
+            options.cookieFallback = String(value).trim().toLowerCase() !== 'false';
+            break;
+          }
         }
       };
   
@@ -6430,7 +6429,7 @@ const stateMethods = {
       if (document.currentScript) {
         scriptCandidates.push(document.currentScript);
       }
-      document.querySelectorAll('script[data-acc-lang],script[data-acc-position],script[data-acc-offset],script[data-acc-size],script[data-acc-icon],script[data-acc-nonce],script[data-acc-hide-button],script[data-acc-dev-tools]').forEach(script => {
+      document.querySelectorAll('script[data-acc-lang],script[data-acc-position],script[data-acc-offset],script[data-acc-size],script[data-acc-icon],script[data-acc-nonce],script[data-acc-hide-button],script[data-acc-dev-tools],script[data-acc-save-after-choice],script[data-acc-cookie-fallback]').forEach(script => {
         if (!scriptCandidates.includes(script)) {
           scriptCandidates.push(script);
         }
@@ -6438,8 +6437,10 @@ const stateMethods = {
       scriptCandidates.forEach(inspectElement);
   
       attributes.forEach(key => {
-        // The dev tools key only counts on a script tag, never on page markup.
-        if (key === 'dev-tools') return;
+        // These keys only count on a script tag, never on page markup, so
+        // content on the page can't turn dev tools on or the privacy
+        // settings off.
+        if (scriptOnlyAttributes.includes(key)) return;
         if (options[key] !== undefined) return;
         const el = document.querySelector(`[data-acc-${key}]`);
         if (el) {
@@ -6549,15 +6550,40 @@ const stateMethods = {
 
   saveConfig(newConfig) {
       this.widgetConfig = { ...this.widgetConfig, ...newConfig };
-      if (this.storageAvailable()) {
-        try {
-          localStorage.setItem(this.cookieKey, JSON.stringify(this.widgetConfig));
-        } catch {
-          this.storeCookie(this.cookieKey, JSON.stringify(this.widgetConfig), 365);
-        }
-      } else {
-        this.storeCookie(this.cookieKey, JSON.stringify(this.widgetConfig), 365);
+      if (this.options?.saveAfterChoice === true && !this.hasVisitorChoices(this.widgetConfig)) {
+        this.removeSavedConfig();
+        return;
       }
+      const value = JSON.stringify(this.widgetConfig);
+      try {
+        localStorage.setItem(this.cookieKey, value);
+        return;
+      } catch {
+        // Blocked or full: fall back to the cookie below if allowed.
+      }
+      if (!this.usesCookieFallback()) return;
+      this.storeCookie(this.cookieKey, value, 365);
+      // localStorage is read first on the next load, so a copy it still
+      // holds from before would win over the value just put in the cookie.
+      // Once the cookie has the new value, remove that copy; removing works
+      // even when the quota is full. Without the cookie it stays, since it
+      // is then the only saved copy of the visitor's settings.
+      if (this.fetchCookie(this.cookieKey) === value) {
+        try {
+          localStorage.removeItem(this.cookieKey);
+        } catch {
+          // Blocked: nothing is saved in it.
+        }
+      }
+    },
+
+  removeSavedConfig() {
+      try {
+        window.localStorage.removeItem(this.cookieKey);
+      } catch {
+        // Storage is blocked, so nothing is saved in it.
+      }
+      this.removeSavedCookie();
     },
 
   retrieveState(key) {
@@ -6579,26 +6605,60 @@ const stateMethods = {
     },
 
   fetchSavedConfig() {
-      if (this.storageAvailable()) {
-        try {
-          const stored = localStorage.getItem(this.cookieKey);
-          if (stored) return stored;
-        } catch (e) {
-          console.warn('localStorage failed, falling back to cookies:', e);
-        }
+      // A full store is still readable. Probing it with a write would
+      // hide earlier choices and could overwrite them during startup.
+      try {
+        const stored = localStorage.getItem(this.cookieKey);
+        if (stored) return stored;
+      } catch {
+        // Access blocked: try the cookie below if allowed.
       }
-      const cookieVal = this.fetchCookie(this.cookieKey);
-      return cookieVal && cookieVal !== "" ? cookieVal : "{}";
+      return this.usesCookieFallback() ? this.fetchCookie(this.cookieKey) : "{}";
+    },
+
+  usesCookieFallback() {
+      return this.options?.cookieFallback !== false;
+    },
+
+  // Expires the settings cookie, writing nothing when there is none.
+  removeSavedCookie() {
+      try {
+        const prefix = this.cookieKey + "=";
+        if (!document.cookie.split(';').some(c => c.trim().startsWith(prefix))) return;
+      } catch {
+        return;
+      }
+      this.storeCookie(this.cookieKey, "", -1);
+    },
+
+  // With cookieFallback: false, a cookie from earlier visits is removed.
+  removeUnwantedCookie() {
+      if (!this.usesCookieFallback()) this.removeSavedCookie();
+    },
+
+  // With saveAfterChoice, nothing is saved until the visitor has chosen
+  // something. The language and the system preferences are worked out again on
+  // every page, so they don't count, and a visit where nothing was changed
+  // leaves nothing behind.
+  hasVisitorChoices(config) {
+      const systemDefaults = config.systemDefaults || {};
+      const chosenStates = Object.keys(config.states || {})
+        .filter((key) => !Object.prototype.hasOwnProperty.call(systemDefaults, key));
+      return chosenStates.length > 0 ||
+        config.langUserSelected === true ||
+        Boolean(config.launcherSide) ||
+        Number(config.launcherHiddenUntil) > 0 ||
+        Object.keys(config.profileSnapshots || {}).length > 0;
     },
 
 
 };
 
-var menuCSS = "/* Base styles */\n.acc-menu {\n  position: fixed;\n  left: var(--acc-menu-inline-gap, 12px);\n  top: var(--acc-menu-block-gap, 12px);\n  bottom: var(--acc-menu-block-gap, 12px);\n  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);\n  opacity: 1;\n  transition: 0.3s;\n  z-index: var(--acc-widget-z-index, 100000);\n  overflow: hidden;\n  /* The primary color shows through the content margins, framing the body\n     like a gate: header across the top, posts down both sides. It goes a\n     little darker toward the bottom. The shade is laid over the colour,\n     so it follows any theme, and the lightest point is the primary\n     colour itself, so the title and the footer links read as well as\n     before or better. The header and footer are see-through to show it\n     as one run. */\n  background: var(--acc-primary-color);\n  background-image: linear-gradient(180deg, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0.32) calc(var(--acc-menu-header-height) + 1.75rem), rgba(0, 0, 0, 0.32) 100%);\n  /* Wide enough for three tiles whose longest English labels stay on one\n     line. */\n  width: min(456px, calc(100vw - (var(--acc-menu-inline-gap, 12px) * 2)));\n  display: flex;\n  flex-direction: column;\n  line-height: 1.5;\n  font-size: 16px;\n  height: auto;\n  letter-spacing: 0.015em;\n  word-spacing: normal;\n  color: var(--acc-text-color);\n  --acc-content-inline-padding: 20px;\n  /* Theme headerHeight, capped on small screens by the media queries. */\n  --acc-menu-header-height: var(--acc-header-height);\n  --acc-menu-inline-gap: 8px;\n  /* Text sizes. Title 17; rows and buttons 15; tile labels and small\n     print 13. The search field stays 16 so phones do not zoom in on it,\n     and the Reset count is 12.\n     Two weights. Semibold (600): the title and the name of anything you\n     press. Regular (400): everything else, including values, notes and\n     the choices in a list, picked or not. */\n  /* One hover look for the whole menu: a grey fill, mixed from the\n     theme's hover colour. It is a step darker than the panel background,\n     so a hovered white tile stands out from both the white it was and\n     the grey around it. Grey tiles that sit on a white card go darker\n     still. */\n  --acc-hover-tint: #e7eaee;\n  --acc-hover-tint-strong: #dfe3e8;\n  --acc-menu-block-gap: var(--acc-menu-inline-gap);\n  /* Round at the top, where the blue header is; nearly straight at the\n     bottom, where the light footer sits. */\n  border-radius: 1.75rem 1.75rem 0.75rem 0.75rem;\n  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.2);\n  /* Clear notches and the home indicator when the host page opts into\n     edge-to-edge layout (viewport-fit=cover); env() is 0 everywhere else. */\n  margin: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);\n}\n\n/* Dragging the panel's fixed chrome must not scroll the page behind it.\n   Scrolling areas (options, language list) are deliberately left out so\n   they keep panning; pinch-zoom stays available everywhere. */\n.acc-menu-header,\n.acc-footer {\n  touch-action: pinch-zoom;\n}\n\n/* The dialog receives programmatic focus on open (tabindex=\"-1\", never\n   Tab-reachable); a focus ring around the whole panel would be noise. */\n.acc-menu:focus {\n  outline: none;\n}\n\n/* Ensure all elements inherit proper colors for accessibility */\n.acc-menu * {\n  color: var(--acc-text-color);\n  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;\n  padding: 0;\n  margin: 0;\n  line-height: 1.5 !important;\n  letter-spacing: normal !important;\n  /* Letter Spacing widens the gaps between words on the page; the menu\n     keeps its own. */\n  word-spacing: normal !important;\n}\n\n/* The icons are drawn as lines in the colour of their <svg>. The rule\n   above gives every element the text colour, the shapes inside an icon\n   too; they take the icon's colour back here. */\n.acc-menu svg * {\n  color: inherit;\n}\n\n/* The menu's own font, once it is registered (see ensureMenuFontLoaded).\n   Its name is the widget's own, so it cannot clash with a font of the\n   same family on the host page. */\n.acc-menu.acc-menu-inter * {\n  font-family: \"AccessibleWeb Inter\", -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;\n}\n\n/* Header section */\n.acc-menu-header {\n  flex-shrink: 0;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  padding: 0 var(--acc-content-inline-padding);\n  height: var(--acc-menu-header-height);\n  font-weight: 600 !important;\n  background-color: transparent !important;\n}\n\n.acc-menu-title {\n  display: flex;\n  align-items: center;\n  min-width: 0;\n  font-size: 17px !important;\n  color: var(--acc-text-color-inverted) !important;\n  font-weight: 600;\n}\n\n.acc-menu-title .acc-label {\n  color: var(--acc-text-color-inverted) !important;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n\n.acc-menu-close,\n.acc-menu-more {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  width: 36px;\n  height: 36px;\n  padding: 0;\n  border: none;\n  border-radius: 50%;\n  background: transparent;\n  cursor: pointer;\n  transition: background-color 0.2s ease;\n}\n\n@media (hover: hover) {\n  .acc-menu-close:hover,\n  .acc-menu-more:hover {\n    background-color: rgba(255, 255, 255, 0.18);\n  }\n}\n\n.acc-menu-more[aria-expanded=\"true\"] {\n  background-color: rgba(255, 255, 255, 0.24);\n}\n\n.acc-menu-close:focus-visible,\n.acc-menu-more:focus-visible {\n  outline: 2px solid var(--acc-text-color-inverted);\n  outline-offset: 1px;\n}\n\n.acc-menu-header .acc-menu-close svg,\n.acc-menu-header .acc-menu-more svg {\n  fill: var(--acc-text-color-inverted) !important;\n  color: var(--acc-text-color-inverted) !important;\n  width: 24px !important;\n  height: 24px !important;\n  min-width: 24px !important;\n  min-height: 24px !important;\n  max-width: 24px !important;\n  max-height: 24px !important;\n}\n\n.acc-header-back {\n  display: flex;\n  align-items: center;\n}\n\n.acc-back-btn {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  background: transparent;\n  border: none;\n  padding: 8px;\n  cursor: pointer;\n  font-size: 16px;\n  font-weight: 600;\n  color: var(--acc-text-color-inverted) !important;\n  transition: background-color 0.2s ease;\n  border-radius: 4px;\n  visibility: hidden;\n}\n\n.acc-back-btn > span {\n  color: var(--acc-text-color-inverted) !important;\n}\n\n.acc-back-btn.visible {\n  visibility: visible;\n}\n\n.acc-back-btn:hover {\n  background-color: rgba(255, 255, 255, 0.18);\n}\n\n.acc-back-btn:focus {\n  outline: 2px solid var(--acc-text-color-inverted);\n  outline-offset: 1px;\n}\n\n.acc-back-btn svg {\n  fill: var(--acc-text-color-inverted) !important;\n  color: var(--acc-text-color-inverted) !important;\n  width: 24px !important;\n  height: 24px !important;\n}\n\n.acc-menu-header svg {\n  fill: var(--acc-text-color-inverted) !important;\n  color: var(--acc-text-color-inverted) !important;\n  width: 28px !important;\n  height: 28px !important;\n  min-width: 28px !important;\n  min-height: 28px !important;\n  max-width: 28px !important;\n  max-height: 28px !important;\n}\n\n.acc-menu-header > div {\n  display: flex;\n  align-items: center;\n}\n\n/* Interactive elements */\n.acc-menu-header div[role=\"button\"] {\n  cursor: pointer;\n  padding: 8px;\n  border-radius: 50%;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  width: 36px;\n  height: 36px;\n  transition: background-color 0.2s ease;\n}\n\n.acc-menu-header div[role=\"button\"]:hover {\n  background-color: rgba(255, 255, 255, 0.18);\n}\n\n.acc-menu-header div[role=\"button\"]:focus {\n  outline: 2px solid var(--acc-text-color-inverted);\n  outline-offset: 1px;\n}\n\n.acc-language-container {\n  margin: 0 var(--acc-content-inline-padding) 24px;\n}\n\n.acc-lang-details {\n  border: 1px solid rgba(0, 0, 0, 0.1);\n  border-radius: var(--acc-button-border-radius);\n  background: var(--acc-card-bg);\n}\n\n.acc-lang-summary {\n  list-style: none;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  padding: 12px 14px;\n  cursor: pointer;\n  border-radius: var(--acc-button-border-radius);\n}\n\n.acc-lang-summary::-webkit-details-marker {\n  display: none;\n}\n\n.acc-lang-summary::marker {\n  content: '';\n}\n\n.acc-lang-summary-main {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  min-width: 0;\n}\n\n.acc-lang-current-label {\n  font-size: 16px !important;\n  font-weight: 600 !important;\n}\n\n.acc-lang-summary:hover {\n  background-color: rgba(0, 114, 228, 0.06);\n}\n\n.acc-lang-summary:focus {\n  outline: var(--acc-focus-outline-width) solid var(--acc-focus-ring-color);\n  outline-offset: var(--acc-focus-outline-offset);\n}\n\n.acc-lang-summary-arrow {\n  width: 10px;\n  height: 10px;\n  border-right: 2px solid var(--acc-text-color);\n  border-bottom: 2px solid var(--acc-text-color);\n  transform: rotate(-45deg);\n  transition: transform 0.2s ease;\n}\n\n.acc-lang-details[open] .acc-lang-summary-arrow {\n  transform: rotate(45deg);\n}\n\n.acc-lang-details[open] .acc-lang-summary {\n  border-bottom: 1px solid var(--acc-border-color);\n  border-bottom-left-radius: 0;\n  border-bottom-right-radius: 0;\n}\n\n.acc-lang-details-panel {\n  padding: 12px 0 8px;\n}\n\n.acc-lang-details-panel .acc-section-title {\n  font-size: 16px !important;\n  padding: 0 16px 10px;\n}\n\n.acc-lang-flag {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  min-width: 22px;\n  font-size: 18px !important;\n  line-height: 1;\n}\n\n.acc-lang-search-wrapper {\n  padding: 4px 12px 8px;\n}\n\n/* A soft field with a magnifier, shaped like the Reset button. */\n.acc-lang-search {\n  width: 100%;\n  height: 48px;\n  padding-block: 0;\n  padding-inline: 44px 16px;\n  border: 0;\n  border-radius: 16px;\n  font-size: 16px;\n  background-color: var(--acc-bg-color);\n  background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6472' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E\");\n  background-repeat: no-repeat;\n  background-position: left 14px center;\n  background-size: 18px;\n}\n\n.acc-menu[dir=\"rtl\"] .acc-lang-search {\n  background-position: right 14px center;\n}\n\n/* The field is focused as soon as the panel opens, so its focus look is\n   a quiet grey line, not the blue ring used for keyboard focus elsewhere. */\n.acc-lang-search:focus {\n  outline: 1.5px solid #7c8594;\n  outline-offset: -1.5px;\n  background-color: var(--acc-card-bg);\n}\n\n.acc-lang-list {\n  padding: 6px 8px 12px;\n  max-height: 280px;\n  overflow-y: auto;\n  overscroll-behavior: contain;\n}\n\n.acc-lang-item {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  width: 100%;\n  text-align: left;\n  min-height: 48px;\n  padding: 10px 12px;\n  margin-bottom: 2px;\n  background-color: transparent;\n  border: none;\n  border-radius: 14px;\n  cursor: pointer;\n  font-size: 15px;\n  color: var(--acc-text-color);\n  transition: background-color 0.12s ease;\n}\n\n@media (hover: hover) {\n  .acc-lang-item:hover {\n    background-color: var(--acc-hover-tint);\n  }\n}\n\n.acc-lang-item:focus-visible {\n  outline: var(--acc-focus-outline-width) solid var(--acc-focus-ring-color);\n  outline-offset: var(--acc-focus-outline-offset);\n}\n\n/* A picked language keeps its weight: the tint and the check mark show\n   it, and the words do not shift. */\n.acc-lang-item.selected {\n  background-color: rgba(0, 114, 228, 0.08);\n}\n\n.acc-lang-item-main {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  min-width: 0;\n}\n\n.acc-lang-item-label {\n  font-size: 15px !important;\n  line-height: 1.4 !important;\n}\n\n/* The country reads as a quiet note after the language's name. */\n.acc-lang-item-region {\n  margin-inline-start: 4px;\n  font-size: 13px !important;\n  font-weight: 400 !important;\n  color: #5b6472 !important;\n}\n\n.acc-icon-check {\n  display: inline-block;\n  flex-shrink: 0;\n  width: 18px;\n  height: 18px;\n  background-color: var(--acc-primary-color);\n  -webkit-mask: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'%3E%3C/polyline%3E%3C/svg%3E\") center / contain no-repeat;\n  mask: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'%3E%3C/polyline%3E%3C/svg%3E\") center / contain no-repeat;\n  opacity: 0;\n  transition: opacity 0.15s ease;\n}\n\n.acc-lang-item.selected .acc-icon-check {\n  opacity: 1;\n}\n\n.acc-menu .acc-lang-select {\n  width: 100% !important;\n  padding: 0 16px !important;\n  font-size: 16px !important;\n  font-family: inherit !important;\n  font-weight: 600 !important;\n  border-radius: var(--acc-button-border-radius) !important;\n  background: var(--acc-card-bg) !important;\n  border: 1.5px solid var(--acc-border-color) !important;\n  min-height: 48px !important;\n  max-height: 48px !important;\n  height: 48px !important;\n  color: var(--acc-text-color) !important;\n  -webkit-appearance: none !important;\n  -moz-appearance: none !important;\n  appearance: none !important;\n  background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' height='24px' viewBox='0%20-960%20960%20960' width='24px' fill='%231f1f1f'%3E%3Cpath d='M480-344%20240-584l56-56%20184 184%20184-184%2056 56-240 240Z'/%3E%3C/svg%3E\") !important;\n  background-repeat: no-repeat !important;\n  background-position: right 12px center !important;\n  background-size: 20px !important;\n  padding-right: 44px !important;\n}\n\n/* Hide default arrows in Firefox and IE */\n.acc-menu .acc-lang-select::-ms-expand {\n  display: none !important;\n}\n\n.acc-menu .acc-lang-select:focus {\n  outline: var(--acc-focus-outline-width) solid var(--acc-focus-ring-color);\n  outline-offset: var(--acc-focus-outline-offset);\n  border-color: var(--acc-primary-color) !important;\n}\n\n/* Options: the Language and Profiles card, then one grid of tiles. */\n.acc-options-all {\n  display: flex;\n  flex-direction: column;\n  gap: 20px;\n  padding: 0 var(--acc-content-inline-padding);\n  /* The scrollbar, where the system always shows one, sits in the end\n     margin; see syncScrollbarGutter. */\n  padding-inline-end: max(4px, calc(var(--acc-content-inline-padding) - var(--acc-scrollbar-gutter, 0px)));\n}\n\n.acc-card {\n  overflow: hidden;\n  border-radius: 22px;\n  background: var(--acc-card-bg);\n  box-shadow: 0 1px 2px rgba(31, 41, 51, 0.06);\n}\n\n.acc-card-row {\n  position: relative;\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  width: 100%;\n  min-height: 56px;\n  padding: 0 16px;\n  border: none;\n  background: transparent;\n  text-align: start;\n  cursor: pointer;\n  transition: background-color 0.2s ease;\n}\n\n/* Inset divider between the two rows. */\n.acc-profiles-row::before {\n  content: \"\";\n  position: absolute;\n  top: 0;\n  inset-inline: 16px;\n  height: 1px;\n  background: var(--acc-border-color);\n}\n\n@media (hover: hover) {\n  .acc-card-row:hover {\n    background-color: var(--acc-hover-tint);\n  }\n}\n\n/* The card clips its children, so the ring sits inside the row, rounded\n   to clear the card's corners. */\n.acc-card-row:focus-visible {\n  border-radius: 22px;\n  outline: var(--acc-focus-outline-width) solid var(--acc-focus-ring-color);\n  outline-offset: calc(-1 * var(--acc-focus-outline-width) - 3px);\n}\n\n.acc-card-row-icon {\n  display: inline-flex;\n  flex-shrink: 0;\n}\n\n.acc-card-row-icon svg {\n  width: 26px;\n  height: 26px;\n  fill: var(--acc-text-color);\n  color: var(--acc-text-color);\n}\n\n.acc-card-row .acc-card-row-label {\n  flex: 1 1 auto;\n  min-width: 0;\n  font-size: 15px !important;\n  font-weight: 600 !important;\n}\n\n.acc-card-row .acc-card-row-value {\n  flex: 0 1 auto;\n  min-width: 0;\n  max-width: 50%;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 15px !important;\n  color: #5b6472 !important;\n}\n\n.acc-card-row .acc-profiles-summary {\n  font-weight: 400 !important;\n  color: var(--acc-primary-color) !important;\n}\n\n.acc-card-row-chevron {\n  flex-shrink: 0;\n  width: 8px;\n  height: 8px;\n  margin: 0 4px 3px !important;\n  border-right: 1.5px solid #5b6472;\n  border-bottom: 1.5px solid #5b6472;\n  transform: rotate(45deg);\n  transition: transform 0.2s ease;\n}\n\n.acc-card-row[aria-expanded=\"true\"] .acc-card-row-chevron {\n  margin: 3px 4px 0 !important;\n  transform: rotate(-135deg);\n}\n\n.acc-card-panel[hidden] {\n  display: none;\n}\n\n.acc-lang-panel {\n  padding-bottom: 8px;\n}\n\n/* Five and a half rows show, fading out at the bottom, so it is plain\n   that the list scrolls. The bottom padding lets the last row clear the\n   fade. */\n.acc-lang-panel .acc-lang-list {\n  max-height: 276px;\n  padding: 2px 6px 20px 12px;\n  scrollbar-width: thin;\n  scrollbar-color: #7c8594 transparent;\n  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);\n  mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);\n}\n\n.acc-menu[dir=\"rtl\"] .acc-lang-panel .acc-lang-list {\n  padding: 2px 12px 20px 6px;\n}\n\n.acc-profiles-panel {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 8px;\n  padding: 4px 8px 8px;\n}\n\n/* Hidden group headings sit in the grid without taking a cell. */\n.acc-options {\n  position: relative;\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 8px;\n}\n\n.acc-menu .acc-sr-only {\n  position: absolute;\n  width: 1px;\n  height: 1px;\n  margin: -1px;\n  padding: 0;\n  overflow: hidden;\n  clip: rect(0 0 0 0);\n  clip-path: inset(50%);\n  white-space: nowrap;\n  border: 0;\n}\n\n/* Tiles: icon above the label. A transparent border still draws in\n   forced-colors mode, where shadows disappear. */\n.acc-btn {\n  position: relative;\n  /* Wider than tall, and the same height at every width; a tile still\n     grows if a long label wraps. */\n  min-height: 112px;\n  /* The same in every tile, so icons and labels line up along a row.\n     The bottom keeps a strip free for the level dots. */\n  padding: 18px 8px 22px;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  justify-content: center;\n  gap: 8px;\n  text-align: center;\n  border-radius: 22px;\n  background: var(--acc-card-bg) !important;\n  border: 1px solid transparent !important;\n  box-shadow: 0 1px 2px rgba(31, 41, 51, 0.06);\n  transition: background-color 0.15s ease, box-shadow 0.2s ease;\n  cursor: pointer;\n  overflow-wrap: anywhere;\n  hyphens: auto;\n}\n\n/* Profile tiles are short rows, icon then name, two by two. Grey so they\n   show on the white card. */\n.acc-btn.acc-profile-tile {\n  min-height: 56px;\n  padding: 8px 12px;\n  flex-direction: row;\n  justify-content: flex-start;\n  gap: 8px;\n  text-align: start;\n  border-radius: 16px;\n  background: var(--acc-bg-color) !important;\n  box-shadow: none;\n}\n\n.acc-btn.acc-profile-tile svg {\n  width: 28px !important;\n  height: 28px !important;\n  min-width: 28px !important;\n  min-height: 28px !important;\n  max-width: 28px !important;\n  max-height: 28px !important;\n}\n\n/* The check sits at the end of the row, level with the name. */\n.acc-btn.acc-profile-tile.acc-selected {\n  padding-inline-end: 36px;\n}\n\n.acc-btn.acc-profile-tile.acc-selected::before {\n  top: calc(50% - 9px);\n  inset-inline-end: 10px;\n}\n\n.acc-btn.acc-profile-tile.acc-selected::after {\n  top: calc(50% - 6px);\n  inset-inline-end: 16px;\n}\n\n/* Inside the white card an on tile would vanish, so it lifts off the card\n   with a hairline and a soft shadow. */\n.acc-btn.acc-profile-tile.acc-selected {\n  background: var(--acc-card-bg) !important;\n  box-shadow: 0 0 0 1px var(--acc-border-color), 0 2px 6px rgba(31, 41, 51, 0.1);\n}\n\n/* Touch screens emulate :hover on tap and keep it until the next tap\n   elsewhere, which left the last-tapped option looking highlighted. */\n@media (hover: hover) {\n  .acc-btn:hover,\n  .acc-btn.acc-selected:hover,\n  .acc-btn.acc-profile-tile.acc-selected:hover {\n    background: var(--acc-hover-tint) !important;\n  }\n\n  .acc-btn.acc-profile-tile:not(.acc-selected):hover {\n    background: var(--acc-hover-tint-strong) !important;\n  }\n}\n\n/* :focus-visible keeps the ring for keyboard users without leaving it\n   stuck on whatever a mouse click or tap last pressed. */\n.acc-btn:focus-visible {\n  outline: var(--acc-focus-outline-width) solid var(--acc-focus-ring-color);\n  outline-offset: var(--acc-focus-outline-offset);\n}\n\n.acc-btn svg {\n  width: 34px !important;\n  height: 34px !important;\n  min-width: 34px !important;\n  min-height: 34px !important;\n  max-width: 34px !important;\n  max-height: 34px !important;\n  flex-shrink: 0;\n  fill: var(--acc-text-color);\n  color: var(--acc-text-color);\n}\n\n.acc-btn .acc-label {\n  font-size: 13px !important;\n  font-weight: 600 !important;\n  line-height: 1.25 !important;\n}\n\n/* Rapid taps (cycling Contrast or Font Size) must not trigger\n   double-tap-to-zoom on pages without a mobile viewport. */\n.acc-btn,\n.acc-menu-close,\n.acc-menu-more,\n.acc-more-item,\n.acc-card-row,\n.acc-action-reset,\n.acc-lang-item {\n  touch-action: manipulation;\n}\n\n/* On: primary icon and label, and a check badge in the inline-end\n   corner. The tile itself stays as it is. */\n.acc-btn.acc-selected {\n  background: var(--acc-card-bg) !important;\n}\n\n.acc-btn.acc-selected svg {\n  fill: var(--acc-primary-color) !important;\n  color: var(--acc-primary-color) !important;\n}\n\n.acc-btn.acc-selected .acc-label {\n  color: var(--acc-primary-color) !important;\n}\n\n.acc-btn.acc-selected::before,\n.acc-btn.acc-selected::after {\n  content: \"\";\n  position: absolute;\n  box-sizing: border-box;\n}\n\n.acc-btn.acc-selected::before {\n  top: 9px;\n  inset-inline-end: 9px;\n  width: 18px;\n  height: 18px;\n  border-radius: 50%;\n  background: var(--acc-primary-color);\n}\n\n.acc-btn.acc-selected::after {\n  top: 12px;\n  inset-inline-end: 15px;\n  width: 6px;\n  height: 10px;\n  border: solid var(--acc-text-color-inverted);\n  border-width: 0 2px 2px 0;\n  transform: rotate(45deg);\n}\n\n/* Actions and the credit line */\n.acc-more-panel[hidden],\n.acc-more-list[hidden],\n.acc-hide-panel[hidden] {\n  display: none;\n}\n\n/* The \"more\" button in the header, beside Close. */\n.acc-menu-header-actions {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  flex-shrink: 0;\n}\n\n/* Move widget and Hide widget drop down from it, over the options. */\n.acc-more-panel {\n  position: absolute;\n  z-index: 3;\n  top: calc(var(--acc-menu-header-height) - 6px);\n  inset-inline-end: 12px;\n  /* As wide as its lines need; the \"how long\" step sets its own width. */\n  width: max-content;\n  max-width: calc(100% - 24px);\n  box-sizing: border-box;\n  max-height: calc(100% - var(--acc-menu-header-height) - 6px);\n  overflow: auto;\n  padding: 6px;\n  border-radius: 20px;\n  background: var(--acc-card-bg);\n  box-shadow: 0 0 0 1px rgba(31, 41, 51, 0.08), 0 10px 30px rgba(0, 0, 0, 0.22);\n}\n\n.acc-more-list {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n}\n\n.acc-more-item {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  width: 100%;\n  min-height: 48px;\n  padding: 4px 20px 4px 10px;\n  padding-inline: 10px 20px;\n  border: none;\n  border-radius: 14px;\n  background: transparent;\n  text-align: start;\n  text-decoration: none;\n  cursor: pointer;\n}\n\n.acc-more-item svg {\n  flex-shrink: 0;\n  width: 24px !important;\n  height: 24px !important;\n  fill: var(--acc-text-color) !important;\n  color: var(--acc-text-color) !important;\n}\n\n.acc-more-item .acc-label,\n.acc-more-brand-name {\n  flex: 1 1 auto;\n  min-width: 0;\n  font-size: 15px !important;\n  font-weight: 600 !important;\n}\n\n@media (hover: hover) {\n  .acc-more-item:hover,\n  .acc-hide-choice:not([aria-checked=\"true\"]):hover {\n    background-color: var(--acc-hover-tint);\n  }\n}\n\n.acc-more-item:focus-visible {\n  outline: var(--acc-focus-outline-width) solid var(--acc-focus-ring-color);\n  outline-offset: -2px;\n}\n\n/* Hide widget, already hidden: shown as on. Clicking brings the button back. */\n.acc-more-hide[aria-pressed=\"true\"] svg {\n  fill: var(--acc-primary-color) !important;\n  color: var(--acc-primary-color) !important;\n}\n\n.acc-more-hide[aria-pressed=\"true\"] .acc-label {\n  color: var(--acc-primary-color) !important;\n}\n\n/* The step after Hide widget: for how long. It takes the list's place\n   inside the drop-down. */\n.acc-hide-panel {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  box-sizing: border-box;\n  width: 292px;\n  max-width: 100%;\n  padding: 10px;\n}\n\n.acc-hide-title {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n}\n\n.acc-hide-title svg {\n  flex-shrink: 0;\n  width: 24px !important;\n  height: 24px !important;\n  fill: var(--acc-text-color) !important;\n  color: var(--acc-text-color) !important;\n}\n\n.acc-hide-title .acc-label {\n  font-size: 15px !important;\n  font-weight: 600 !important;\n}\n\n.acc-hide-choices {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n}\n\n.acc-hide-choice {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  width: 100%;\n  min-height: 44px;\n  padding: 4px 10px;\n  border: none;\n  border-radius: 12px;\n  background: transparent;\n  text-align: start;\n  cursor: pointer;\n}\n\n.acc-hide-choice[aria-checked=\"true\"] {\n  background: var(--acc-bg-color);\n}\n\n.acc-hide-radio {\n  flex-shrink: 0;\n  box-sizing: border-box;\n  width: 20px;\n  height: 20px;\n  border: 1.5px solid #7c8594;\n  border-radius: 50%;\n  background: var(--acc-card-bg);\n}\n\n.acc-hide-choice[aria-checked=\"true\"] .acc-hide-radio {\n  border: 6px solid var(--acc-primary-color);\n}\n\n.acc-hide-choice .acc-label {\n  font-size: 15px !important;\n  font-weight: 400 !important;\n}\n\n\n/* Shown before an \"Always\" hide: how to get the widget back. */\n.acc-hide-warning {\n  margin: 0;\n  padding: 12px;\n  border-radius: 12px;\n  background: var(--acc-bg-color);\n  font-size: 15px !important;\n  font-weight: 400 !important;\n  line-height: 1.4 !important;\n}\n\n.acc-hide-warning[hidden],\n.acc-hide-choices[hidden] {\n  display: none;\n}\n\n/* The way back, said before any choice is made. It leaves with the\n   choices when the \"Always\" warning takes their place. */\n.acc-hide-note {\n  margin: 0;\n  padding: 0 12px;\n  font-size: 14px !important;\n  font-weight: 400 !important;\n  line-height: 1.4 !important;\n}\n\n.acc-hide-choices[hidden] + .acc-hide-note {\n  display: none;\n}\n\n.acc-hide-buttons {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 8px;\n}\n\n.acc-hide-cancel,\n.acc-hide-confirm {\n  min-height: 48px;\n  padding: 6px 12px;\n  border: none;\n  border-radius: 24px;\n  background: var(--acc-bg-color);\n  cursor: pointer;\n}\n\n.acc-hide-confirm {\n  background: var(--acc-primary-color);\n}\n\n.acc-hide-cancel .acc-label,\n.acc-hide-confirm .acc-label {\n  font-size: 15px !important;\n  font-weight: 600 !important;\n}\n\n.acc-hide-confirm .acc-label {\n  color: var(--acc-text-color-inverted) !important;\n}\n\n.acc-hide-choice:focus-visible,\n.acc-hide-cancel:focus-visible,\n.acc-hide-confirm:focus-visible {\n  outline: var(--acc-focus-outline-width) solid var(--acc-focus-ring-color);\n  outline-offset: var(--acc-focus-outline-offset);\n}\n\n/* Reset: one wide button between the card and the tiles. */\n.acc-actions {\n  display: grid;\n  grid-auto-flow: column;\n  grid-auto-columns: minmax(0, 1fr);\n  gap: 8px;\n}\n\n.acc-action-reset {\n  display: flex;\n  min-width: 0;\n  min-height: 48px;\n  align-items: center;\n  justify-content: center;\n  gap: 8px;\n  /* Room on both sides for the count, which hangs off the end of the\n     label, so the icon and label stay centred when it appears. */\n  padding: 6px 42px;\n  border: 1px solid transparent;\n  border-radius: 24px;\n  /* A pale tint of the primary colour (set below, where the browser can\n     mix colours; white otherwise). */\n  background-color: var(--acc-card-bg) !important;\n  box-shadow: 0 1px 2px rgba(31, 41, 51, 0.06);\n  cursor: pointer;\n  transition: background-color 0.15s ease;\n}\n\n.acc-action-reset svg {\n  flex-shrink: 0;\n  width: 22px !important;\n  height: 22px !important;\n  fill: var(--acc-text-color) !important;\n  color: var(--acc-text-color) !important;\n}\n\n.acc-action-reset .acc-reset-text {\n  position: relative;\n  display: flex;\n  min-width: 0;\n  align-items: center;\n}\n\n/* Long translations wrap to a second line on narrow phones. */\n.acc-action-reset .acc-label {\n  min-width: 0;\n  text-align: center;\n  font-size: 15px !important;\n  font-weight: 600 !important;\n  line-height: 1.2 !important;\n}\n\n/* How many options are on. Out of the flow, so the label does not shift\n   when it appears. */\n.acc-action-reset .acc-reset-count {\n  position: absolute;\n  inset-block-start: 50%;\n  inset-inline-start: calc(100% + 8px);\n  transform: translateY(-50%);\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  min-width: 22px;\n  height: 22px;\n  padding: 0 6px;\n  border-radius: 11px;\n  /* Blue, as everything that says \"on\" in the menu. */\n  background: var(--acc-primary-color);\n  color: var(--acc-text-color-inverted) !important;\n  flex-shrink: 0;\n  font-size: 12px !important;\n  font-weight: 600 !important;\n  line-height: 1 !important;\n}\n\n.acc-action-reset .acc-reset-count[hidden] {\n  display: none;\n}\n\n/* Nothing to reset: subdued, though still readable. */\n.acc-action-reset:disabled {\n  cursor: default;\n}\n\n.acc-action-reset:disabled svg {\n  fill: #5b6472 !important;\n  color: #5b6472 !important;\n}\n\n.acc-action-reset:disabled .acc-label {\n  color: #5b6472 !important;\n}\n\n@media (hover: hover) {\n  .acc-action-reset:not(:disabled):hover {\n    background-color: var(--acc-hover-tint) !important;\n  }\n}\n\n@supports (color: color-mix(in srgb, red 50%, transparent)) {\n  .acc-action-reset {\n    background-color: color-mix(in srgb, var(--acc-primary-color) 12%, var(--acc-card-bg)) !important;\n  }\n\n  @media (hover: hover) {\n    .acc-action-reset:not(:disabled):hover {\n      background-color: color-mix(in srgb, var(--acc-primary-color) 22%, var(--acc-card-bg)) !important;\n    }\n  }\n}\n\n.acc-action-reset:focus-visible {\n  outline: var(--acc-focus-outline-width) solid var(--acc-focus-ring-color);\n  outline-offset: var(--acc-focus-outline-offset);\n}\n\n/* Footer bar: the project's name, and its statement on what a widget\n   can and cannot do for a site. It takes the sheet's light colour. */\n.acc-footer {\n  flex-shrink: 0;\n  display: flex;\n  align-items: center;\n  /* The two links sit together in the middle; they wrap, still centred,\n     where long translations do not fit on one line. */\n  flex-wrap: wrap;\n  justify-content: center;\n  gap: 0 24px;\n  padding: 6px calc(var(--acc-content-inline-padding) + 6px);\n  background: var(--acc-bg-color);\n}\n\n\n.acc-footer-brand,\n.acc-footer-statement {\n  padding: 4px 0;\n  font-size: 13px !important;\n  line-height: 1.2 !important;\n  text-decoration: none;\n}\n\n.acc-footer-brand {\n  font-weight: 600 !important;\n  color: var(--acc-text-color) !important;\n}\n\n.acc-footer-statement {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n}\n\n.acc-footer-statement .acc-label {\n  font-size: 13px !important;\n  font-weight: 600 !important;\n  line-height: 1.2 !important;\n  color: var(--acc-text-color) !important;\n}\n\n/* Arrow after the link; it points the other way in right-to-left. */\n.acc-footer-statement::after {\n  content: \"\";\n  flex-shrink: 0;\n  width: 6px;\n  height: 6px;\n  border-top: 1.5px solid var(--acc-text-color);\n  border-inline-end: 1.5px solid var(--acc-text-color);\n  transform: rotate(45deg);\n}\n\n.acc-menu[dir=\"rtl\"] .acc-footer-statement::after {\n  transform: rotate(-45deg);\n}\n\n@media (hover: hover) {\n  .acc-footer-brand:hover,\n  .acc-footer-statement:hover .acc-label {\n    text-decoration: underline;\n  }\n}\n\n.acc-footer-brand:focus-visible,\n.acc-footer-statement:focus-visible {\n  outline: 2px solid var(--acc-focus-ring-color);\n  outline-offset: 2px;\n  border-radius: 4px;\n}\n\n/* Content area */\n/* The sheet holds the rounded top corners and the shadow; the scrolling\n   area sits inside it. A scrolling box does not always round its own\n   corner where its scrollbar is, so the sheet does the clipping. */\n.acc-menu-sheet {\n  flex: 1 1 auto;\n  min-height: 0;\n  display: flex;\n  flex-direction: column;\n  overflow: hidden;\n  isolation: isolate;\n  border-top-left-radius: 1.75rem;\n  border-top-right-radius: 1.75rem;\n  background: var(--acc-bg-color);\n}\n\n.acc-menu-content {\n  flex: 1 1 auto;\n  min-height: 0;\n  overflow: auto;\n  /* Reaching the end of the options must not hand the scroll (wheel or\n     touch) to the page behind the panel. */\n  overscroll-behavior: contain;\n  /* Thin and quiet, with no track, where the system always shows\n     scrollbars. Its room is kept even when nothing scrolls, so opening\n     Language does not shift the options sideways. */\n  scrollbar-width: thin;\n  scrollbar-color: #7c8594 transparent;\n  scrollbar-gutter: stable;\n  padding: var(--acc-content-inline-padding) 0;\n}\n\n/* An always-visible scrollbar (see syncScrollbarGutter), where the\n   browser lets it be shaped: a rounded bar that starts below the sheet's\n   rounded corner instead of being cut by it. The standard properties\n   have to be switched off for these rules to apply. Other browsers keep\n   the thin standard bar. */\n@supports selector(::-webkit-scrollbar) {\n  .acc-menu.acc-classic-scrollbar .acc-menu-content {\n    scrollbar-width: auto;\n    scrollbar-color: auto;\n  }\n\n  .acc-menu.acc-classic-scrollbar .acc-menu-content::-webkit-scrollbar {\n    width: 11px;\n  }\n\n  .acc-menu.acc-classic-scrollbar .acc-menu-content::-webkit-scrollbar-track {\n    margin-top: 20px;\n    margin-bottom: 8px;\n    background: transparent;\n  }\n\n  .acc-menu.acc-classic-scrollbar .acc-menu-content::-webkit-scrollbar-thumb {\n    border: 2px solid transparent;\n    border-radius: 6px;\n    background: #7c8594;\n    background-clip: padding-box;\n  }\n}\n\n/* Browsers without the standard scrollbar properties. */\n@supports not (scrollbar-width: thin) {\n  .acc-menu-content::-webkit-scrollbar,\n  .acc-lang-panel .acc-lang-list::-webkit-scrollbar {\n    width: 11px;\n  }\n\n  .acc-menu-content::-webkit-scrollbar-track,\n  .acc-lang-panel .acc-lang-list::-webkit-scrollbar-track {\n    background: transparent;\n  }\n\n  .acc-menu-content::-webkit-scrollbar-track {\n    margin-top: 20px;\n    margin-bottom: 8px;\n  }\n\n  .acc-menu-content::-webkit-scrollbar-thumb,\n  .acc-lang-panel .acc-lang-list::-webkit-scrollbar-thumb {\n    border: 3px solid transparent;\n    border-radius: 6px;\n    background: #7c8594;\n    background-clip: padding-box;\n  }\n}\n\n/* Text adjustments */\n.acc-text-adjust {\n  background: var(--acc-card-bg);\n  padding: 18px 20px;\n  margin-bottom: 20px;\n  border-radius: var(--acc-border-radius);\n  border: 1px solid rgba(0, 0, 0, 0.1);\n}\n\n.acc-text-adjust .acc-label {\n  display: flex;\n  justify-content: flex-start;\n}\n\n.acc-text-adjust > div {\n  display: flex;\n  justify-content: space-between;\n  margin-top: 20px;\n  align-items: center;\n  font-size: 16px;\n}\n\n.acc-text-adjust .acc-label div {\n  font-size: 16px !important;\n}\n\n.acc-text-adjust div[role=\"button\"] {\n  background: var(--acc-bg-color) !important;\n  border-radius: 50%;\n  width: 40px;\n  height: 40px;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  cursor: pointer;\n  border: 1px solid rgba(0, 0, 0, 0.1);\n  transition: border-color 0.2s ease;\n}\n\n.acc-text-adjust div[role=\"button\"]:hover {\n  border-color: var(--acc-primary-color);\n}\n\n.acc-text-adjust div[role=\"button\"]:focus {\n  outline: var(--acc-focus-outline-width) solid var(--acc-focus-ring-color);\n  outline-offset: var(--acc-focus-outline-offset);\n}\n\n/* Overlay */\n.acc-overlay {\n  position: fixed;\n  top: 0;\n  left: 0;\n  width: 100%;\n  height: 100%;\n  z-index: calc(var(--acc-widget-z-index, 100000) - 1);\n}\n\n/* Level dots of a cycling tile. They sit in the strip at the bottom of\n   the tile, out of the flow, so a tile with dots lays out its icon and\n   label exactly like a tile without. */\n.acc-progress-indicator {\n  position: absolute;\n  inset-inline: 0;\n  bottom: 10px;\n  display: flex;\n  justify-content: center;\n  align-items: center;\n  gap: 4px;\n  height: 6px;\n}\n\n.acc-progress-dot {\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  background-color: var(--acc-border-color);\n  transition: background-color 0.2s ease;\n}\n\n.acc-progress-dot.active {\n  background-color: var(--acc-primary-color);\n}\n\n@supports (color: color-mix(in srgb, red 50%, transparent)) {\n  .acc-menu {\n    --acc-hover-tint: color-mix(in srgb, var(--acc-hover-color) 40%, var(--acc-card-bg));\n    --acc-hover-tint-strong: color-mix(in srgb, var(--acc-hover-color) 54%, var(--acc-card-bg));\n  }\n\n  .acc-btn.acc-selected .acc-progress-dot:not(.active) {\n    background-color: color-mix(in srgb, var(--acc-primary-color) 25%, var(--acc-card-bg));\n  }\n}\n\n/* Responsive adjustments */\n@media only screen and (max-width: 560px) {\n  /* Span the viewport between equal gaps. Anchoring both edges (rather\n     than 100vw math) stays centered beside a classic scrollbar and lets\n     the safe-area margins shrink the panel. !important beats the inline\n     dock side set from JS. */\n  .acc-menu {\n    left: var(--acc-menu-inline-gap) !important;\n    right: var(--acc-menu-inline-gap) !important;\n    width: auto;\n  }\n}\n\n/* Phones: tighter spacing leaves more room to show options. */\n@media only screen and (max-width: 480px) {\n  .acc-menu {\n    --acc-content-inline-padding: 16px;\n    --acc-menu-header-height: min(var(--acc-header-height), 56px);\n  }\n\n  .acc-options-all {\n    gap: 16px;\n  }\n\n}\n\n/* Three tiles no longer fit below a ~380px panel (the viewport minus the\n   8px gaps); long labels in some languages need the width. */\n/* Below this width three tiles would be too narrow for the longer labels\n   to stay on one line, so the grid drops to two per row. */\n@media only screen and (max-width: 449px) {\n  /* A narrow panel: tighter, so long translations fit. */\n  .acc-action-reset {\n    gap: 6px;\n    padding: 6px 32px;\n  }\n\n  .acc-action-reset .acc-reset-count {\n    inset-inline-start: calc(100% + 5px);\n  }\n\n  .acc-action-reset .acc-label {\n    overflow-wrap: anywhere;\n  }\n\n  .acc-options {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n  }\n\n  /* One profile per row, so the names stay on one line. */\n  .acc-profiles-panel {\n    grid-template-columns: minmax(0, 1fr);\n  }\n}\n\n/* The very smallest phones: long translations of Reset stay on one line. */\n@media only screen and (max-width: 359px) {\n  .acc-action-reset .acc-label {\n    font-size: 13px !important;\n  }\n}\n\n/* The title wraps to two lines (longer translations too) rather than\n   truncating beside the header controls. */\n@media only screen and (max-width: 380px) {\n  .acc-menu-title {\n    font-size: 16px !important;\n  }\n\n  .acc-menu .acc-menu-title .acc-label {\n    display: -webkit-box;\n    -webkit-box-orient: vertical;\n    -webkit-line-clamp: 2;\n    white-space: normal;\n    line-height: 1.2 !important;\n  }\n}\n\n/* Touch input: grow the small controls toward a 44px target. */\n@media (pointer: coarse) {\n  .acc-menu-close,\n  .acc-menu-more {\n    width: 44px;\n    height: 44px;\n  }\n\n  .acc-footer {\n    padding-block: 4px;\n  }\n\n  .acc-footer-brand,\n  .acc-footer-statement {\n    padding: 10px 0;\n  }\n}\n\n/* Landscape phones: the header and footer took over half of a ~340px\n   tall panel, leaving a sliver for the options. This comes after the\n   touch rules so its thinner footer wins there. */\n@media only screen and (max-height: 500px) {\n  .acc-menu {\n    --acc-menu-header-height: min(var(--acc-header-height), 48px);\n  }\n\n  .acc-menu-content {\n    padding: 12px 0 16px;\n  }\n\n  .acc-action-reset {\n    min-height: 44px;\n  }\n\n  .acc-footer {\n    padding-block: 2px;\n  }\n}\n\n/* Ensure proper focus visibility for assistive technology */\n@media (prefers-reduced-motion: reduce) {\n  .acc-menu,\n  .acc-btn,\n  .acc-lang-select,\n  .acc-progress-dot,\n  .acc-menu-header div[role=\"button\"],\n  .acc-lang-toggle,\n  .acc-back-btn,\n  .acc-menu-close,\n  .acc-action-reset,\n  .acc-card-row,\n  .acc-card-row-chevron,\n  .acc-text-adjust div[role=\"button\"] {\n    transition: none;\n  }\n}\n\n/* Windows high-contrast themes (forced colors). The system repaints text,\n   borders and backgrounds, but leaves an icon's own colours alone: the\n   white header icons vanished on a light theme and the dark tile icons\n   on a dark one. Icons take the system's text colour here. The level\n   dots are background-only, which the system blanks, so they are drawn\n   with a border and the active one filled. */\n@media (forced-colors: active) {\n  .acc-menu .acc-menu-header svg,\n  .acc-menu .acc-card-row-icon svg,\n  .acc-menu .acc-hide-title svg,\n  .acc-menu .acc-footer svg {\n    fill: CanvasText !important;\n    color: CanvasText !important;\n  }\n\n  .acc-menu .acc-btn svg,\n  .acc-menu .acc-btn.acc-selected svg,\n  .acc-menu .acc-menu-header button svg,\n  .acc-menu .acc-more-item svg,\n  .acc-menu .acc-more-hide[aria-pressed=\"true\"] svg,\n  .acc-menu .acc-action-reset svg,\n  .acc-menu .acc-action-reset:disabled svg {\n    fill: ButtonText !important;\n    color: ButtonText !important;\n  }\n\n  .acc-menu a.acc-more-item svg {\n    fill: LinkText !important;\n    color: LinkText !important;\n  }\n\n  .acc-menu .acc-progress-dot {\n    forced-color-adjust: none;\n    box-sizing: border-box;\n    border: 1px solid ButtonText;\n    background-color: ButtonFace;\n  }\n\n  .acc-menu .acc-btn.acc-selected .acc-progress-dot:not(.active) {\n    background-color: ButtonFace;\n  }\n\n  .acc-menu .acc-progress-dot.active,\n  .acc-menu .acc-btn.acc-selected .acc-progress-dot.active {\n    background-color: ButtonText;\n  }\n\n  /* Shadows are gone, so the panel, its drop-down and the two buttons\n     of the Hide step get an edge. Outlines, so nothing moves. */\n  .acc-menu,\n  .acc-menu .acc-more-panel {\n    outline: 1px solid CanvasText;\n  }\n\n  .acc-menu .acc-hide-cancel:not(:focus-visible),\n  .acc-menu .acc-hide-confirm:not(:focus-visible) {\n    outline: 1px solid ButtonText;\n    outline-offset: -1px;\n  }\n}\n";
+var menuCSS = "/* Base styles */\n.acc-menu {\n  position: fixed;\n  left: var(--acc-menu-inline-gap, 12px);\n  top: var(--acc-menu-block-gap, 12px);\n  bottom: var(--acc-menu-block-gap, 12px);\n  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);\n  opacity: 1;\n  transition: 0.3s;\n  z-index: var(--acc-widget-z-index, 100000);\n  overflow: hidden;\n  /* The primary color shows through the content margins, framing the body\n     like a gate: header across the top, posts down both sides. It goes a\n     little darker toward the bottom. The shade is laid over the colour,\n     so it follows any theme, and the lightest point is the primary\n     colour itself, so the title and the footer links read as well as\n     before or better. The header and footer are see-through to show it\n     as one run. */\n  background: var(--acc-primary-color);\n  background-image: linear-gradient(180deg, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0.32) calc(var(--acc-menu-header-height) + 1.75rem), rgba(0, 0, 0, 0.32) 100%);\n  /* Wide enough for three tiles whose longest English labels stay on one\n     line. */\n  width: min(456px, calc(100vw - (var(--acc-menu-inline-gap, 12px) * 2)));\n  display: flex;\n  flex-direction: column;\n  line-height: 1.5;\n  font-size: 16px;\n  height: auto;\n  letter-spacing: 0.015em;\n  word-spacing: normal;\n  color: var(--acc-text-color);\n  --acc-content-inline-padding: 20px;\n  /* Theme headerHeight, capped on small screens by the media queries. */\n  --acc-menu-header-height: var(--acc-header-height);\n  --acc-menu-inline-gap: 8px;\n  /* Text sizes. Title 17; rows and buttons 15; tile labels and small\n     print 13. The search field stays 16 so phones do not zoom in on it,\n     and the Reset count is 12.\n     Two weights. Semibold (600): the title and the name of anything you\n     press. Regular (400): everything else, including values, notes and\n     the choices in a list, picked or not. */\n  /* One hover look for the whole menu: a grey fill, mixed from the\n     theme's hover colour. It is a step darker than the panel background,\n     so a hovered white tile stands out from both the white it was and\n     the grey around it. Grey tiles that sit on a white card go darker\n     still. */\n  --acc-hover-tint: #e7eaee;\n  --acc-hover-tint-strong: #dfe3e8;\n  /* Secondary text (notes, the disabled Reset) and the edges of controls\n     (radios, scrollbars). Fixed here for the white card; mixed from the\n     theme's text and card colours below, so a dark card keeps them\n     readable. */\n  --acc-muted-text: #5b6472;\n  --acc-muted-edge: #7c8594;\n  --acc-menu-block-gap: var(--acc-menu-inline-gap);\n  /* Round at the top, where the blue header is; nearly straight at the\n     bottom, where the light footer sits. */\n  border-radius: 1.75rem 1.75rem 0.75rem 0.75rem;\n  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.2);\n  /* Clear notches and the home indicator when the host page opts into\n     edge-to-edge layout (viewport-fit=cover); env() is 0 everywhere else. */\n  margin: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);\n}\n\n/* Dragging the panel's fixed chrome must not scroll the page behind it.\n   Scrolling areas (options, language list) are deliberately left out so\n   they keep panning; pinch-zoom stays available everywhere. */\n.acc-menu-header,\n.acc-footer {\n  touch-action: pinch-zoom;\n}\n\n/* The dialog receives programmatic focus on open (tabindex=\"-1\", never\n   Tab-reachable); a focus ring around the whole panel would be noise. */\n.acc-menu:focus {\n  outline: none;\n}\n\n/* Ensure all elements inherit proper colors for accessibility */\n.acc-menu * {\n  color: var(--acc-text-color);\n  font-family: var(--acc-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif);\n  padding: 0;\n  margin: 0;\n  line-height: 1.5 !important;\n  letter-spacing: normal !important;\n  /* Letter Spacing widens the gaps between words on the page; the menu\n     keeps its own. */\n  word-spacing: normal !important;\n}\n\n/* The icons are drawn as lines in the colour of their <svg>. The rule\n   above gives every element the text colour, the shapes inside an icon\n   too; they take the icon's colour back here. */\n.acc-menu svg * {\n  color: inherit;\n}\n\n/* The menu's own font, once it is registered (see ensureMenuFontLoaded).\n   Its name is the widget's own, so it cannot clash with a font of the\n   same family on the host page. */\n.acc-menu.acc-menu-inter * {\n  font-family: var(--acc-font-family, \"AccessibleWeb Inter\", -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif);\n}\n\n/* Header section */\n.acc-menu-header {\n  flex-shrink: 0;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  padding: 0 var(--acc-content-inline-padding);\n  height: var(--acc-menu-header-height);\n  font-weight: 600 !important;\n  background-color: transparent !important;\n}\n\n.acc-menu-title {\n  display: flex;\n  align-items: center;\n  min-width: 0;\n  font-size: 17px !important;\n  color: var(--acc-text-color-inverted) !important;\n  font-weight: 600;\n}\n\n.acc-menu-title .acc-label {\n  color: var(--acc-text-color-inverted) !important;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n\n.acc-menu-close,\n.acc-menu-more {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  width: 36px;\n  height: 36px;\n  padding: 0;\n  border: none;\n  border-radius: 50%;\n  background: transparent;\n  cursor: pointer;\n  transition: background-color 0.2s ease;\n}\n\n@media (hover: hover) {\n  .acc-menu-close:hover,\n  .acc-menu-more:hover {\n    background-color: rgba(255, 255, 255, 0.18);\n  }\n}\n\n.acc-menu-more[aria-expanded=\"true\"] {\n  background-color: rgba(255, 255, 255, 0.24);\n}\n\n.acc-menu-close:focus-visible,\n.acc-menu-more:focus-visible {\n  outline: 2px solid var(--acc-text-color-inverted);\n  outline-offset: 1px;\n}\n\n.acc-menu-header .acc-menu-close svg,\n.acc-menu-header .acc-menu-more svg {\n  fill: var(--acc-text-color-inverted) !important;\n  color: var(--acc-text-color-inverted) !important;\n  width: 24px !important;\n  height: 24px !important;\n  min-width: 24px !important;\n  min-height: 24px !important;\n  max-width: 24px !important;\n  max-height: 24px !important;\n}\n\n.acc-header-back {\n  display: flex;\n  align-items: center;\n}\n\n.acc-back-btn {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  background: transparent;\n  border: none;\n  padding: 8px;\n  cursor: pointer;\n  font-size: 16px;\n  font-weight: 600;\n  color: var(--acc-text-color-inverted) !important;\n  transition: background-color 0.2s ease;\n  border-radius: 4px;\n  visibility: hidden;\n}\n\n.acc-back-btn > span {\n  color: var(--acc-text-color-inverted) !important;\n}\n\n.acc-back-btn.visible {\n  visibility: visible;\n}\n\n.acc-back-btn:hover {\n  background-color: rgba(255, 255, 255, 0.18);\n}\n\n.acc-back-btn:focus {\n  outline: 2px solid var(--acc-text-color-inverted);\n  outline-offset: 1px;\n}\n\n.acc-back-btn svg {\n  fill: var(--acc-text-color-inverted) !important;\n  color: var(--acc-text-color-inverted) !important;\n  width: 24px !important;\n  height: 24px !important;\n}\n\n.acc-menu-header svg {\n  fill: var(--acc-text-color-inverted) !important;\n  color: var(--acc-text-color-inverted) !important;\n  width: 28px !important;\n  height: 28px !important;\n  min-width: 28px !important;\n  min-height: 28px !important;\n  max-width: 28px !important;\n  max-height: 28px !important;\n}\n\n.acc-menu-header > div {\n  display: flex;\n  align-items: center;\n}\n\n/* Interactive elements */\n.acc-menu-header div[role=\"button\"] {\n  cursor: pointer;\n  padding: 8px;\n  border-radius: 50%;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  width: 36px;\n  height: 36px;\n  transition: background-color 0.2s ease;\n}\n\n.acc-menu-header div[role=\"button\"]:hover {\n  background-color: rgba(255, 255, 255, 0.18);\n}\n\n.acc-menu-header div[role=\"button\"]:focus {\n  outline: 2px solid var(--acc-text-color-inverted);\n  outline-offset: 1px;\n}\n\n.acc-language-container {\n  margin: 0 var(--acc-content-inline-padding) 24px;\n}\n\n.acc-lang-details {\n  border: 1px solid rgba(0, 0, 0, 0.1);\n  border-radius: var(--acc-button-border-radius);\n  background: var(--acc-card-bg);\n}\n\n.acc-lang-summary {\n  list-style: none;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  padding: 12px 14px;\n  cursor: pointer;\n  border-radius: var(--acc-button-border-radius);\n}\n\n.acc-lang-summary::-webkit-details-marker {\n  display: none;\n}\n\n.acc-lang-summary::marker {\n  content: '';\n}\n\n.acc-lang-summary-main {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  min-width: 0;\n}\n\n.acc-lang-current-label {\n  font-size: 16px !important;\n  font-weight: 600 !important;\n}\n\n.acc-lang-summary:hover {\n  background-color: rgba(0, 114, 228, 0.06);\n}\n\n.acc-lang-summary:focus {\n  outline: var(--acc-focus-outline-width) solid var(--acc-focus-ring-color);\n  outline-offset: var(--acc-focus-outline-offset);\n}\n\n.acc-lang-summary-arrow {\n  width: 10px;\n  height: 10px;\n  border-right: 2px solid var(--acc-text-color);\n  border-bottom: 2px solid var(--acc-text-color);\n  transform: rotate(-45deg);\n  transition: transform 0.2s ease;\n}\n\n.acc-lang-details[open] .acc-lang-summary-arrow {\n  transform: rotate(45deg);\n}\n\n.acc-lang-details[open] .acc-lang-summary {\n  border-bottom: 1px solid var(--acc-border-color);\n  border-bottom-left-radius: 0;\n  border-bottom-right-radius: 0;\n}\n\n.acc-lang-details-panel {\n  padding: 12px 0 8px;\n}\n\n.acc-lang-details-panel .acc-section-title {\n  font-size: 16px !important;\n  padding: 0 16px 10px;\n}\n\n.acc-lang-flag {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  min-width: 22px;\n  font-size: 18px !important;\n  line-height: 1;\n}\n\n.acc-lang-search-wrapper {\n  padding: 4px 12px 8px;\n}\n\n/* A soft field with a magnifier, shaped like the Reset button. */\n.acc-lang-search {\n  width: 100%;\n  height: 48px;\n  padding-block: 0;\n  padding-inline: 44px 16px;\n  border: 0;\n  border-radius: 16px;\n  font-size: 16px;\n  background-color: var(--acc-bg-color);\n  background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6472' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E\");\n  background-repeat: no-repeat;\n  background-position: left 14px center;\n  background-size: 18px;\n}\n\n.acc-menu[dir=\"rtl\"] .acc-lang-search {\n  background-position: right 14px center;\n}\n\n/* The field is focused as soon as the panel opens, so its focus look is\n   a quiet grey line, not the blue ring used for keyboard focus elsewhere. */\n.acc-lang-search:focus {\n  outline: 1.5px solid var(--acc-muted-edge);\n  outline-offset: -1.5px;\n  background-color: var(--acc-card-bg);\n}\n\n.acc-lang-list {\n  padding: 6px 8px 12px;\n  max-height: 280px;\n  overflow-y: auto;\n  overscroll-behavior: contain;\n}\n\n.acc-lang-item {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  width: 100%;\n  text-align: left;\n  min-height: 48px;\n  padding: 10px 12px;\n  margin-bottom: 2px;\n  background-color: transparent;\n  border: none;\n  border-radius: 14px;\n  cursor: pointer;\n  font-size: 15px;\n  color: var(--acc-text-color);\n  transition: background-color 0.12s ease;\n}\n\n@media (hover: hover) {\n  .acc-lang-item:hover {\n    background-color: var(--acc-hover-tint);\n  }\n}\n\n.acc-lang-item:focus-visible {\n  outline: var(--acc-focus-outline-width) solid var(--acc-focus-ring-color);\n  outline-offset: var(--acc-focus-outline-offset);\n}\n\n/* A picked language keeps its weight: the tint and the check mark show\n   it, and the words do not shift. */\n.acc-lang-item.selected {\n  background-color: rgba(0, 114, 228, 0.08);\n}\n\n.acc-lang-item-main {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  min-width: 0;\n}\n\n.acc-lang-item-label {\n  font-size: 15px !important;\n  line-height: 1.4 !important;\n}\n\n/* The country reads as a quiet note after the language's name. */\n.acc-lang-item-region {\n  margin-inline-start: 4px;\n  font-size: 13px !important;\n  font-weight: 400 !important;\n  color: var(--acc-muted-text) !important;\n}\n\n.acc-icon-check {\n  display: inline-block;\n  flex-shrink: 0;\n  width: 18px;\n  height: 18px;\n  background-color: var(--acc-primary-color);\n  -webkit-mask: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'%3E%3C/polyline%3E%3C/svg%3E\") center / contain no-repeat;\n  mask: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'%3E%3C/polyline%3E%3C/svg%3E\") center / contain no-repeat;\n  opacity: 0;\n  transition: opacity 0.15s ease;\n}\n\n.acc-lang-item.selected .acc-icon-check {\n  opacity: 1;\n}\n\n.acc-menu .acc-lang-select {\n  width: 100% !important;\n  padding: 0 16px !important;\n  font-size: 16px !important;\n  font-family: inherit !important;\n  font-weight: 600 !important;\n  border-radius: var(--acc-button-border-radius) !important;\n  background: var(--acc-card-bg) !important;\n  border: 1.5px solid var(--acc-border-color) !important;\n  min-height: 48px !important;\n  max-height: 48px !important;\n  height: 48px !important;\n  color: var(--acc-text-color) !important;\n  -webkit-appearance: none !important;\n  -moz-appearance: none !important;\n  appearance: none !important;\n  background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' height='24px' viewBox='0%20-960%20960%20960' width='24px' fill='%231f1f1f'%3E%3Cpath d='M480-344%20240-584l56-56%20184 184%20184-184%2056 56-240 240Z'/%3E%3C/svg%3E\") !important;\n  background-repeat: no-repeat !important;\n  background-position: right 12px center !important;\n  background-size: 20px !important;\n  padding-right: 44px !important;\n}\n\n/* Hide default arrows in Firefox and IE */\n.acc-menu .acc-lang-select::-ms-expand {\n  display: none !important;\n}\n\n.acc-menu .acc-lang-select:focus {\n  outline: var(--acc-focus-outline-width) solid var(--acc-focus-ring-color);\n  outline-offset: var(--acc-focus-outline-offset);\n  border-color: var(--acc-primary-color) !important;\n}\n\n/* Options: the Language and Profiles card, then one grid of tiles. */\n.acc-options-all {\n  display: flex;\n  flex-direction: column;\n  gap: 20px;\n  padding: 0 var(--acc-content-inline-padding);\n  /* The scrollbar, where the system always shows one, sits in the end\n     margin; see syncScrollbarGutter. */\n  padding-inline-end: max(4px, calc(var(--acc-content-inline-padding) - var(--acc-scrollbar-gutter, 0px)));\n}\n\n.acc-card {\n  overflow: hidden;\n  border-radius: 22px;\n  background: var(--acc-card-bg);\n  box-shadow: 0 1px 2px rgba(31, 41, 51, 0.06);\n}\n\n.acc-card-row {\n  position: relative;\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  width: 100%;\n  min-height: 56px;\n  padding: 0 16px;\n  border: none;\n  background: transparent;\n  text-align: start;\n  cursor: pointer;\n  transition: background-color 0.2s ease;\n}\n\n/* Inset divider between the two rows. */\n.acc-profiles-row::before {\n  content: \"\";\n  position: absolute;\n  top: 0;\n  inset-inline: 16px;\n  height: 1px;\n  background: var(--acc-border-color);\n}\n\n@media (hover: hover) {\n  .acc-card-row:hover {\n    background-color: var(--acc-hover-tint);\n  }\n}\n\n/* The card clips its children, so the ring sits inside the row, rounded\n   to clear the card's corners. */\n.acc-card-row:focus-visible {\n  border-radius: 22px;\n  outline: var(--acc-focus-outline-width) solid var(--acc-focus-ring-color);\n  outline-offset: calc(-1 * var(--acc-focus-outline-width) - 3px);\n}\n\n.acc-card-row-icon {\n  display: inline-flex;\n  flex-shrink: 0;\n}\n\n.acc-card-row-icon svg {\n  width: 26px;\n  height: 26px;\n  fill: var(--acc-text-color);\n  color: var(--acc-text-color);\n}\n\n.acc-card-row .acc-card-row-label {\n  flex: 1 1 auto;\n  min-width: 0;\n  font-size: 15px !important;\n  font-weight: 600 !important;\n}\n\n.acc-card-row .acc-card-row-value {\n  flex: 0 1 auto;\n  min-width: 0;\n  max-width: 50%;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 15px !important;\n  color: var(--acc-muted-text) !important;\n}\n\n.acc-card-row .acc-profiles-summary {\n  font-weight: 400 !important;\n  color: var(--acc-active-color, var(--acc-primary-color)) !important;\n}\n\n.acc-card-row-chevron {\n  flex-shrink: 0;\n  width: 8px;\n  height: 8px;\n  margin: 0 4px 3px !important;\n  border-right: 1.5px solid var(--acc-muted-text);\n  border-bottom: 1.5px solid var(--acc-muted-text);\n  transform: rotate(45deg);\n  transition: transform 0.2s ease;\n}\n\n.acc-card-row[aria-expanded=\"true\"] .acc-card-row-chevron {\n  margin: 3px 4px 0 !important;\n  transform: rotate(-135deg);\n}\n\n.acc-card-panel[hidden] {\n  display: none;\n}\n\n.acc-lang-panel {\n  padding-bottom: 8px;\n}\n\n/* Five and a half rows show, fading out at the bottom, so it is plain\n   that the list scrolls. The bottom padding lets the last row clear the\n   fade. */\n.acc-lang-panel .acc-lang-list {\n  max-height: 276px;\n  padding: 2px 6px 20px 12px;\n  scrollbar-width: thin;\n  scrollbar-color: var(--acc-muted-edge) transparent;\n  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);\n  mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);\n}\n\n.acc-menu[dir=\"rtl\"] .acc-lang-panel .acc-lang-list {\n  padding: 2px 12px 20px 6px;\n}\n\n.acc-profiles-panel {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 8px;\n  padding: 4px 8px 8px;\n}\n\n/* Hidden group headings sit in the grid without taking a cell. */\n.acc-options {\n  position: relative;\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 8px;\n}\n\n.acc-menu .acc-sr-only {\n  position: absolute;\n  width: 1px;\n  height: 1px;\n  margin: -1px;\n  padding: 0;\n  overflow: hidden;\n  clip: rect(0 0 0 0);\n  clip-path: inset(50%);\n  white-space: nowrap;\n  border: 0;\n}\n\n/* Tiles: icon above the label. A transparent border still draws in\n   forced-colors mode, where shadows disappear. */\n.acc-btn {\n  position: relative;\n  /* Wider than tall, and the same height at every width; a tile still\n     grows if a long label wraps. */\n  min-height: 112px;\n  /* The same in every tile, so icons and labels line up along a row.\n     The bottom keeps a strip free for the level dots. */\n  padding: 18px 8px 22px;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  justify-content: center;\n  gap: 8px;\n  text-align: center;\n  border-radius: 22px;\n  background: var(--acc-card-bg) !important;\n  border: 1px solid transparent !important;\n  box-shadow: 0 1px 2px rgba(31, 41, 51, 0.06);\n  transition: background-color 0.15s ease, box-shadow 0.2s ease;\n  cursor: pointer;\n  overflow-wrap: anywhere;\n  hyphens: auto;\n}\n\n/* Profile tiles are short rows, icon then name, two by two. Grey so they\n   show on the white card. */\n.acc-btn.acc-profile-tile {\n  min-height: 56px;\n  padding: 8px 12px;\n  flex-direction: row;\n  justify-content: flex-start;\n  gap: 8px;\n  text-align: start;\n  border-radius: 16px;\n  background: var(--acc-bg-color) !important;\n  box-shadow: none;\n}\n\n.acc-btn.acc-profile-tile svg {\n  width: 28px !important;\n  height: 28px !important;\n  min-width: 28px !important;\n  min-height: 28px !important;\n  max-width: 28px !important;\n  max-height: 28px !important;\n}\n\n/* The check sits at the end of the row, level with the name. */\n.acc-btn.acc-profile-tile.acc-selected {\n  padding-inline-end: 36px;\n}\n\n.acc-btn.acc-profile-tile.acc-selected::before {\n  top: calc(50% - 9px);\n  inset-inline-end: 10px;\n}\n\n.acc-btn.acc-profile-tile.acc-selected::after {\n  top: calc(50% - 6px);\n  inset-inline-end: 16px;\n}\n\n/* Inside the white card an on tile would vanish, so it lifts off the card\n   with a hairline and a soft shadow. */\n.acc-btn.acc-profile-tile.acc-selected {\n  background: var(--acc-card-bg) !important;\n  box-shadow: 0 0 0 1px var(--acc-border-color), 0 2px 6px rgba(31, 41, 51, 0.1);\n}\n\n/* Touch screens emulate :hover on tap and keep it until the next tap\n   elsewhere, which left the last-tapped option looking highlighted. */\n@media (hover: hover) {\n  .acc-btn:hover,\n  .acc-btn.acc-selected:hover,\n  .acc-btn.acc-profile-tile.acc-selected:hover {\n    background: var(--acc-hover-tint) !important;\n  }\n\n  .acc-btn.acc-profile-tile:not(.acc-selected):hover {\n    background: var(--acc-hover-tint-strong) !important;\n  }\n}\n\n/* :focus-visible keeps the ring for keyboard users without leaving it\n   stuck on whatever a mouse click or tap last pressed. */\n.acc-btn:focus-visible {\n  outline: var(--acc-focus-outline-width) solid var(--acc-focus-ring-color);\n  outline-offset: var(--acc-focus-outline-offset);\n}\n\n.acc-btn svg {\n  width: 34px !important;\n  height: 34px !important;\n  min-width: 34px !important;\n  min-height: 34px !important;\n  max-width: 34px !important;\n  max-height: 34px !important;\n  flex-shrink: 0;\n  fill: var(--acc-text-color);\n  color: var(--acc-text-color);\n}\n\n.acc-btn .acc-label {\n  font-size: 13px !important;\n  font-weight: 600 !important;\n  line-height: 1.25 !important;\n}\n\n/* Rapid taps (cycling Contrast or Font Size) must not trigger\n   double-tap-to-zoom on pages without a mobile viewport. */\n.acc-btn,\n.acc-menu-close,\n.acc-menu-more,\n.acc-more-item,\n.acc-card-row,\n.acc-action-reset,\n.acc-lang-item {\n  touch-action: manipulation;\n}\n\n/* On: primary icon and label, and a check badge in the inline-end\n   corner. The tile itself stays as it is. */\n.acc-btn.acc-selected {\n  background: var(--acc-card-bg) !important;\n}\n\n.acc-btn.acc-selected svg {\n  fill: var(--acc-active-color, var(--acc-primary-color)) !important;\n  color: var(--acc-active-color, var(--acc-primary-color)) !important;\n}\n\n.acc-btn.acc-selected .acc-label {\n  color: var(--acc-active-color, var(--acc-primary-color)) !important;\n}\n\n.acc-btn.acc-selected::before,\n.acc-btn.acc-selected::after {\n  content: \"\";\n  position: absolute;\n  box-sizing: border-box;\n}\n\n.acc-btn.acc-selected::before {\n  top: 9px;\n  inset-inline-end: 9px;\n  width: 18px;\n  height: 18px;\n  border-radius: 50%;\n  background: var(--acc-primary-color);\n}\n\n.acc-btn.acc-selected::after {\n  top: 12px;\n  inset-inline-end: 15px;\n  width: 6px;\n  height: 10px;\n  border: solid var(--acc-text-color-inverted);\n  border-width: 0 2px 2px 0;\n  transform: rotate(45deg);\n}\n\n/* Actions and the credit line */\n.acc-more-panel[hidden],\n.acc-more-list[hidden],\n.acc-hide-panel[hidden] {\n  display: none;\n}\n\n/* The \"more\" button in the header, beside Close. */\n.acc-menu-header-actions {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  flex-shrink: 0;\n}\n\n/* Move widget and Hide widget drop down from it, over the options. */\n.acc-more-panel {\n  position: absolute;\n  z-index: 3;\n  top: calc(var(--acc-menu-header-height) - 6px);\n  inset-inline-end: 12px;\n  /* As wide as its lines need; the \"how long\" step sets its own width. */\n  width: max-content;\n  max-width: calc(100% - 24px);\n  box-sizing: border-box;\n  max-height: calc(100% - var(--acc-menu-header-height) - 6px);\n  overflow: auto;\n  padding: 6px;\n  border-radius: 20px;\n  background: var(--acc-card-bg);\n  box-shadow: 0 0 0 1px rgba(31, 41, 51, 0.08), 0 10px 30px rgba(0, 0, 0, 0.22);\n}\n\n.acc-more-list {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n}\n\n.acc-more-item {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  width: 100%;\n  min-height: 48px;\n  padding: 4px 20px 4px 10px;\n  padding-inline: 10px 20px;\n  border: none;\n  border-radius: 14px;\n  background: transparent;\n  text-align: start;\n  text-decoration: none;\n  cursor: pointer;\n}\n\n.acc-more-item svg {\n  flex-shrink: 0;\n  width: 24px !important;\n  height: 24px !important;\n  fill: var(--acc-text-color) !important;\n  color: var(--acc-text-color) !important;\n}\n\n.acc-more-item .acc-label,\n.acc-more-brand-name {\n  flex: 1 1 auto;\n  min-width: 0;\n  font-size: 15px !important;\n  font-weight: 600 !important;\n}\n\n@media (hover: hover) {\n  .acc-more-item:hover,\n  .acc-hide-choice:not([aria-checked=\"true\"]):hover {\n    background-color: var(--acc-hover-tint);\n  }\n}\n\n.acc-more-item:focus-visible {\n  outline: var(--acc-focus-outline-width) solid var(--acc-focus-ring-color);\n  outline-offset: -2px;\n}\n\n/* Hide widget, already hidden: shown as on. Clicking brings the button back. */\n.acc-more-hide[aria-pressed=\"true\"] svg {\n  fill: var(--acc-active-color, var(--acc-primary-color)) !important;\n  color: var(--acc-active-color, var(--acc-primary-color)) !important;\n}\n\n.acc-more-hide[aria-pressed=\"true\"] .acc-label {\n  color: var(--acc-active-color, var(--acc-primary-color)) !important;\n}\n\n/* The step after Hide widget: for how long. It takes the list's place\n   inside the drop-down. */\n.acc-hide-panel {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  box-sizing: border-box;\n  width: 292px;\n  max-width: 100%;\n  padding: 10px;\n}\n\n.acc-hide-title {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n}\n\n.acc-hide-title svg {\n  flex-shrink: 0;\n  width: 24px !important;\n  height: 24px !important;\n  fill: var(--acc-text-color) !important;\n  color: var(--acc-text-color) !important;\n}\n\n.acc-hide-title .acc-label {\n  font-size: 15px !important;\n  font-weight: 600 !important;\n}\n\n.acc-hide-choices {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n}\n\n.acc-hide-choice {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  width: 100%;\n  min-height: 44px;\n  padding: 4px 10px;\n  border: none;\n  border-radius: 12px;\n  background: transparent;\n  text-align: start;\n  cursor: pointer;\n}\n\n.acc-hide-choice[aria-checked=\"true\"] {\n  background: var(--acc-bg-color);\n}\n\n.acc-hide-radio {\n  flex-shrink: 0;\n  box-sizing: border-box;\n  width: 20px;\n  height: 20px;\n  border: 1.5px solid var(--acc-muted-edge);\n  border-radius: 50%;\n  background: var(--acc-card-bg);\n}\n\n.acc-hide-choice[aria-checked=\"true\"] .acc-hide-radio {\n  border: 6px solid var(--acc-active-color, var(--acc-primary-color));\n}\n\n.acc-hide-choice .acc-label {\n  font-size: 15px !important;\n  font-weight: 400 !important;\n}\n\n\n/* Shown before an \"Always\" hide: how to get the widget back. */\n.acc-hide-warning {\n  margin: 0;\n  padding: 12px;\n  border-radius: 12px;\n  background: var(--acc-bg-color);\n  font-size: 15px !important;\n  font-weight: 400 !important;\n  line-height: 1.4 !important;\n}\n\n.acc-hide-warning[hidden],\n.acc-hide-choices[hidden] {\n  display: none;\n}\n\n/* The way back, said before any choice is made. It leaves with the\n   choices when the \"Always\" warning takes their place. */\n.acc-hide-note {\n  margin: 0;\n  padding: 0 12px;\n  font-size: 14px !important;\n  font-weight: 400 !important;\n  line-height: 1.4 !important;\n}\n\n.acc-hide-choices[hidden] + .acc-hide-note {\n  display: none;\n}\n\n.acc-hide-buttons {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 8px;\n}\n\n.acc-hide-cancel,\n.acc-hide-confirm {\n  min-height: 48px;\n  padding: 6px 12px;\n  border: none;\n  border-radius: 24px;\n  background: var(--acc-bg-color);\n  cursor: pointer;\n}\n\n.acc-hide-confirm {\n  background: var(--acc-primary-color);\n}\n\n.acc-hide-cancel .acc-label,\n.acc-hide-confirm .acc-label {\n  font-size: 15px !important;\n  font-weight: 600 !important;\n}\n\n.acc-hide-confirm .acc-label {\n  color: var(--acc-text-color-inverted) !important;\n}\n\n.acc-hide-choice:focus-visible,\n.acc-hide-cancel:focus-visible,\n.acc-hide-confirm:focus-visible {\n  outline: var(--acc-focus-outline-width) solid var(--acc-focus-ring-color);\n  outline-offset: var(--acc-focus-outline-offset);\n}\n\n/* Reset: one wide button between the card and the tiles. */\n.acc-actions {\n  display: grid;\n  grid-auto-flow: column;\n  grid-auto-columns: minmax(0, 1fr);\n  gap: 8px;\n}\n\n.acc-action-reset {\n  display: flex;\n  min-width: 0;\n  min-height: 48px;\n  align-items: center;\n  justify-content: center;\n  gap: 8px;\n  /* Room on both sides for the count, which hangs off the end of the\n     label, so the icon and label stay centred when it appears. */\n  padding: 6px 42px;\n  border: 1px solid transparent;\n  border-radius: 24px;\n  /* A pale tint of the primary colour (set below, where the browser can\n     mix colours; white otherwise). */\n  background-color: var(--acc-card-bg) !important;\n  box-shadow: 0 1px 2px rgba(31, 41, 51, 0.06);\n  cursor: pointer;\n  transition: background-color 0.15s ease;\n}\n\n.acc-action-reset svg {\n  flex-shrink: 0;\n  width: 22px !important;\n  height: 22px !important;\n  fill: var(--acc-text-color) !important;\n  color: var(--acc-text-color) !important;\n}\n\n.acc-action-reset .acc-reset-text {\n  position: relative;\n  display: flex;\n  min-width: 0;\n  align-items: center;\n}\n\n/* Long translations wrap to a second line on narrow phones. */\n.acc-action-reset .acc-label {\n  min-width: 0;\n  text-align: center;\n  font-size: 15px !important;\n  font-weight: 600 !important;\n  line-height: 1.2 !important;\n}\n\n/* How many options are on. Out of the flow, so the label does not shift\n   when it appears. */\n.acc-action-reset .acc-reset-count {\n  position: absolute;\n  inset-block-start: 50%;\n  inset-inline-start: calc(100% + 8px);\n  transform: translateY(-50%);\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  min-width: 22px;\n  height: 22px;\n  padding: 0 6px;\n  border-radius: 11px;\n  /* Blue, as everything that says \"on\" in the menu. */\n  background: var(--acc-primary-color);\n  color: var(--acc-text-color-inverted) !important;\n  flex-shrink: 0;\n  font-size: 12px !important;\n  font-weight: 600 !important;\n  line-height: 1 !important;\n}\n\n.acc-action-reset .acc-reset-count[hidden] {\n  display: none;\n}\n\n/* Nothing to reset: subdued, though still readable. */\n.acc-action-reset:disabled {\n  cursor: default;\n}\n\n.acc-action-reset:disabled svg {\n  fill: var(--acc-muted-text) !important;\n  color: var(--acc-muted-text) !important;\n}\n\n.acc-action-reset:disabled .acc-label {\n  color: var(--acc-muted-text) !important;\n}\n\n@media (hover: hover) {\n  .acc-action-reset:not(:disabled):hover {\n    background-color: var(--acc-hover-tint) !important;\n  }\n}\n\n@supports (color: color-mix(in srgb, red 50%, transparent)) {\n  .acc-action-reset {\n    background-color: color-mix(in srgb, var(--acc-primary-color) 12%, var(--acc-card-bg)) !important;\n  }\n\n  @media (hover: hover) {\n    .acc-action-reset:not(:disabled):hover {\n      background-color: color-mix(in srgb, var(--acc-primary-color) 22%, var(--acc-card-bg)) !important;\n    }\n  }\n}\n\n.acc-action-reset:focus-visible {\n  outline: var(--acc-focus-outline-width) solid var(--acc-focus-ring-color);\n  outline-offset: var(--acc-focus-outline-offset);\n}\n\n/* Footer bar: the project's name, and its statement on what a widget\n   can and cannot do for a site. It takes the sheet's light colour. */\n.acc-footer {\n  flex-shrink: 0;\n  display: flex;\n  align-items: center;\n  /* The two links sit together in the middle; they wrap, still centred,\n     where long translations do not fit on one line. */\n  flex-wrap: wrap;\n  justify-content: center;\n  gap: 0 24px;\n  padding: 6px calc(var(--acc-content-inline-padding) + 6px);\n  background: var(--acc-bg-color);\n}\n\n\n.acc-footer-brand,\n.acc-footer-statement {\n  padding: 4px 0;\n  font-size: 13px !important;\n  line-height: 1.2 !important;\n  text-decoration: none;\n}\n\n.acc-footer-brand {\n  font-weight: 600 !important;\n  color: var(--acc-text-color) !important;\n}\n\n.acc-footer-statement {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n}\n\n.acc-footer-statement .acc-label {\n  font-size: 13px !important;\n  font-weight: 600 !important;\n  line-height: 1.2 !important;\n  color: var(--acc-text-color) !important;\n}\n\n/* Arrow after the link; it points the other way in right-to-left. */\n.acc-footer-statement::after {\n  content: \"\";\n  flex-shrink: 0;\n  width: 6px;\n  height: 6px;\n  border-top: 1.5px solid var(--acc-text-color);\n  border-inline-end: 1.5px solid var(--acc-text-color);\n  transform: rotate(45deg);\n}\n\n.acc-menu[dir=\"rtl\"] .acc-footer-statement::after {\n  transform: rotate(-45deg);\n}\n\n@media (hover: hover) {\n  .acc-footer-brand:hover,\n  .acc-footer-statement:hover .acc-label {\n    text-decoration: underline;\n  }\n}\n\n.acc-footer-brand:focus-visible,\n.acc-footer-statement:focus-visible {\n  outline: 2px solid var(--acc-focus-ring-color);\n  outline-offset: 2px;\n  border-radius: 4px;\n}\n\n/* Content area */\n/* The sheet holds the rounded top corners and the shadow; the scrolling\n   area sits inside it. A scrolling box does not always round its own\n   corner where its scrollbar is, so the sheet does the clipping. */\n.acc-menu-sheet {\n  flex: 1 1 auto;\n  min-height: 0;\n  display: flex;\n  flex-direction: column;\n  overflow: hidden;\n  isolation: isolate;\n  border-top-left-radius: 1.75rem;\n  border-top-right-radius: 1.75rem;\n  background: var(--acc-bg-color);\n}\n\n.acc-menu-content {\n  flex: 1 1 auto;\n  min-height: 0;\n  overflow: auto;\n  /* Reaching the end of the options must not hand the scroll (wheel or\n     touch) to the page behind the panel. */\n  overscroll-behavior: contain;\n  /* Thin and quiet, with no track, where the system always shows\n     scrollbars. Its room is kept even when nothing scrolls, so opening\n     Language does not shift the options sideways. */\n  scrollbar-width: thin;\n  scrollbar-color: var(--acc-muted-edge) transparent;\n  scrollbar-gutter: stable;\n  padding: var(--acc-content-inline-padding) 0;\n}\n\n/* An always-visible scrollbar (see syncScrollbarGutter), where the\n   browser lets it be shaped: a rounded bar that starts below the sheet's\n   rounded corner instead of being cut by it. The standard properties\n   have to be switched off for these rules to apply. Other browsers keep\n   the thin standard bar. */\n@supports selector(::-webkit-scrollbar) {\n  .acc-menu.acc-classic-scrollbar .acc-menu-content {\n    scrollbar-width: auto;\n    scrollbar-color: auto;\n  }\n\n  .acc-menu.acc-classic-scrollbar .acc-menu-content::-webkit-scrollbar {\n    width: 11px;\n  }\n\n  .acc-menu.acc-classic-scrollbar .acc-menu-content::-webkit-scrollbar-track {\n    margin-top: 20px;\n    margin-bottom: 8px;\n    background: transparent;\n  }\n\n  .acc-menu.acc-classic-scrollbar .acc-menu-content::-webkit-scrollbar-thumb {\n    border: 2px solid transparent;\n    border-radius: 6px;\n    background: var(--acc-muted-edge);\n    background-clip: padding-box;\n  }\n}\n\n/* Browsers without the standard scrollbar properties. */\n@supports not (scrollbar-width: thin) {\n  .acc-menu-content::-webkit-scrollbar,\n  .acc-lang-panel .acc-lang-list::-webkit-scrollbar {\n    width: 11px;\n  }\n\n  .acc-menu-content::-webkit-scrollbar-track,\n  .acc-lang-panel .acc-lang-list::-webkit-scrollbar-track {\n    background: transparent;\n  }\n\n  .acc-menu-content::-webkit-scrollbar-track {\n    margin-top: 20px;\n    margin-bottom: 8px;\n  }\n\n  .acc-menu-content::-webkit-scrollbar-thumb,\n  .acc-lang-panel .acc-lang-list::-webkit-scrollbar-thumb {\n    border: 3px solid transparent;\n    border-radius: 6px;\n    background: var(--acc-muted-edge);\n    background-clip: padding-box;\n  }\n}\n\n/* Text adjustments */\n.acc-text-adjust {\n  background: var(--acc-card-bg);\n  padding: 18px 20px;\n  margin-bottom: 20px;\n  border-radius: var(--acc-border-radius);\n  border: 1px solid rgba(0, 0, 0, 0.1);\n}\n\n.acc-text-adjust .acc-label {\n  display: flex;\n  justify-content: flex-start;\n}\n\n.acc-text-adjust > div {\n  display: flex;\n  justify-content: space-between;\n  margin-top: 20px;\n  align-items: center;\n  font-size: 16px;\n}\n\n.acc-text-adjust .acc-label div {\n  font-size: 16px !important;\n}\n\n.acc-text-adjust div[role=\"button\"] {\n  background: var(--acc-bg-color) !important;\n  border-radius: 50%;\n  width: 40px;\n  height: 40px;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  cursor: pointer;\n  border: 1px solid rgba(0, 0, 0, 0.1);\n  transition: border-color 0.2s ease;\n}\n\n.acc-text-adjust div[role=\"button\"]:hover {\n  border-color: var(--acc-primary-color);\n}\n\n.acc-text-adjust div[role=\"button\"]:focus {\n  outline: var(--acc-focus-outline-width) solid var(--acc-focus-ring-color);\n  outline-offset: var(--acc-focus-outline-offset);\n}\n\n/* Overlay */\n.acc-overlay {\n  position: fixed;\n  top: 0;\n  left: 0;\n  width: 100%;\n  height: 100%;\n  z-index: calc(var(--acc-widget-z-index, 100000) - 1);\n}\n\n/* Level dots of a cycling tile. They sit in the strip at the bottom of\n   the tile, out of the flow, so a tile with dots lays out its icon and\n   label exactly like a tile without. */\n.acc-progress-indicator {\n  position: absolute;\n  inset-inline: 0;\n  bottom: 10px;\n  display: flex;\n  justify-content: center;\n  align-items: center;\n  gap: 4px;\n  height: 6px;\n}\n\n.acc-progress-dot {\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  background-color: var(--acc-border-color);\n  transition: background-color 0.2s ease;\n}\n\n.acc-progress-dot.active {\n  background-color: var(--acc-active-color, var(--acc-primary-color));\n}\n\n@supports (color: color-mix(in srgb, red 50%, transparent)) {\n  .acc-menu {\n    --acc-hover-tint: color-mix(in srgb, var(--acc-hover-color) 40%, var(--acc-card-bg));\n    --acc-hover-tint-strong: color-mix(in srgb, var(--acc-hover-color) 54%, var(--acc-card-bg));\n    --acc-muted-text: color-mix(in srgb, var(--acc-text-color) 72%, var(--acc-card-bg));\n    --acc-muted-edge: color-mix(in srgb, var(--acc-text-color) 55%, var(--acc-card-bg));\n  }\n\n  .acc-lang-summary:hover {\n    background-color: color-mix(in srgb, var(--acc-primary-color) 6%, transparent);\n  }\n\n  .acc-lang-item.selected {\n    background-color: color-mix(in srgb, var(--acc-primary-color) 8%, transparent);\n  }\n\n  .acc-btn.acc-selected .acc-progress-dot:not(.active) {\n    background-color: color-mix(in srgb, var(--acc-active-color, var(--acc-primary-color)) 25%, var(--acc-card-bg));\n  }\n}\n\n/* Responsive adjustments */\n@media only screen and (max-width: 560px) {\n  /* Span the viewport between equal gaps. Anchoring both edges (rather\n     than 100vw math) stays centered beside a classic scrollbar and lets\n     the safe-area margins shrink the panel. !important beats the inline\n     dock side set from JS. */\n  .acc-menu {\n    left: var(--acc-menu-inline-gap) !important;\n    right: var(--acc-menu-inline-gap) !important;\n    width: auto;\n  }\n}\n\n/* Phones: tighter spacing leaves more room to show options. */\n@media only screen and (max-width: 480px) {\n  .acc-menu {\n    --acc-content-inline-padding: 16px;\n    --acc-menu-header-height: min(var(--acc-header-height), 56px);\n  }\n\n  .acc-options-all {\n    gap: 16px;\n  }\n\n}\n\n/* Three tiles no longer fit below a ~380px panel (the viewport minus the\n   8px gaps); long labels in some languages need the width. */\n/* Below this width three tiles would be too narrow for the longer labels\n   to stay on one line, so the grid drops to two per row. */\n@media only screen and (max-width: 449px) {\n  /* A narrow panel: tighter, so long translations fit. */\n  .acc-action-reset {\n    gap: 6px;\n    padding: 6px 32px;\n  }\n\n  .acc-action-reset .acc-reset-count {\n    inset-inline-start: calc(100% + 5px);\n  }\n\n  .acc-action-reset .acc-label {\n    overflow-wrap: anywhere;\n  }\n\n  .acc-options {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n  }\n\n  /* One profile per row, so the names stay on one line. */\n  .acc-profiles-panel {\n    grid-template-columns: minmax(0, 1fr);\n  }\n}\n\n/* The very smallest phones: long translations of Reset stay on one line. */\n@media only screen and (max-width: 359px) {\n  .acc-action-reset .acc-label {\n    font-size: 13px !important;\n  }\n}\n\n/* The title wraps to two lines (longer translations too) rather than\n   truncating beside the header controls. */\n@media only screen and (max-width: 380px) {\n  .acc-menu-title {\n    font-size: 16px !important;\n  }\n\n  .acc-menu .acc-menu-title .acc-label {\n    display: -webkit-box;\n    -webkit-box-orient: vertical;\n    -webkit-line-clamp: 2;\n    white-space: normal;\n    line-height: 1.2 !important;\n  }\n}\n\n/* Touch input: grow the small controls toward a 44px target. */\n@media (pointer: coarse) {\n  .acc-menu-close,\n  .acc-menu-more {\n    width: 44px;\n    height: 44px;\n  }\n\n  .acc-footer {\n    padding-block: 4px;\n  }\n\n  .acc-footer-brand,\n  .acc-footer-statement {\n    padding: 10px 0;\n  }\n}\n\n/* Landscape phones: the header and footer took over half of a ~340px\n   tall panel, leaving a sliver for the options. This comes after the\n   touch rules so its thinner footer wins there. */\n@media only screen and (max-height: 500px) {\n  .acc-menu {\n    --acc-menu-header-height: min(var(--acc-header-height), 48px);\n  }\n\n  .acc-menu-content {\n    padding: 12px 0 16px;\n  }\n\n  .acc-action-reset {\n    min-height: 44px;\n  }\n\n  .acc-footer {\n    padding-block: 2px;\n  }\n}\n\n/* Ensure proper focus visibility for assistive technology */\n@media (prefers-reduced-motion: reduce) {\n  .acc-menu,\n  .acc-btn,\n  .acc-lang-select,\n  .acc-progress-dot,\n  .acc-menu-header div[role=\"button\"],\n  .acc-lang-toggle,\n  .acc-back-btn,\n  .acc-menu-close,\n  .acc-action-reset,\n  .acc-card-row,\n  .acc-card-row-chevron,\n  .acc-text-adjust div[role=\"button\"] {\n    transition: none;\n  }\n}\n\n/* Windows high-contrast themes (forced colors). The system repaints text,\n   borders and backgrounds, but leaves an icon's own colours alone: the\n   white header icons vanished on a light theme and the dark tile icons\n   on a dark one. Icons take the system's text colour here. The level\n   dots are background-only, which the system blanks, so they are drawn\n   with a border and the active one filled. */\n@media (forced-colors: active) {\n  .acc-menu .acc-menu-header svg,\n  .acc-menu .acc-card-row-icon svg,\n  .acc-menu .acc-hide-title svg,\n  .acc-menu .acc-footer svg {\n    fill: CanvasText !important;\n    color: CanvasText !important;\n  }\n\n  .acc-menu .acc-btn svg,\n  .acc-menu .acc-btn.acc-selected svg,\n  .acc-menu .acc-menu-header button svg,\n  .acc-menu .acc-more-item svg,\n  .acc-menu .acc-more-hide[aria-pressed=\"true\"] svg,\n  .acc-menu .acc-action-reset svg,\n  .acc-menu .acc-action-reset:disabled svg {\n    fill: ButtonText !important;\n    color: ButtonText !important;\n  }\n\n  .acc-menu a.acc-more-item svg {\n    fill: LinkText !important;\n    color: LinkText !important;\n  }\n\n  .acc-menu .acc-progress-dot {\n    forced-color-adjust: none;\n    box-sizing: border-box;\n    border: 1px solid ButtonText;\n    background-color: ButtonFace;\n  }\n\n  .acc-menu .acc-btn.acc-selected .acc-progress-dot:not(.active) {\n    background-color: ButtonFace;\n  }\n\n  .acc-menu .acc-progress-dot.active,\n  .acc-menu .acc-btn.acc-selected .acc-progress-dot.active {\n    background-color: ButtonText;\n  }\n\n  /* Shadows are gone, so the panel, its drop-down and the two buttons\n     of the Hide step get an edge. Outlines, so nothing moves. */\n  .acc-menu,\n  .acc-menu .acc-more-panel {\n    outline: 1px solid CanvasText;\n  }\n\n  .acc-menu .acc-hide-cancel:not(:focus-visible),\n  .acc-menu .acc-hide-confirm:not(:focus-visible) {\n    outline: 1px solid ButtonText;\n    outline-offset: -1px;\n  }\n}\n";
 
 var widgetCSS = "  /* Shadow DOM blocks page selectors but not inheritance: reset every\n     inherited property at the host so body-level text styles (case,\n     italics, shadows, cursor...) stay out. direction is kept by spec.\n     The reset would also let an iPhone held sideways enlarge the panel's\n     text, so text-size-adjust is set again. */\n  :host {\n    all: initial;\n    -webkit-text-size-adjust: 100%;\n    text-size-adjust: 100%;\n  }\n\n  /* Base styles for the widget */\n  .acc-widget, .acc-menu {\n    -webkit-user-select: none;\n    -moz-user-select: none;\n    -ms-user-select: none;\n    user-select: none;\n    font-weight: 400;\n    -webkit-font-smoothing: antialiased;\n  }\n  \n  .acc-widget *, .acc-menu * { \n    box-sizing: border-box !important; \n  }\n  \n  /* Accessibility toggle button */\n  /* Hidden by the visitor for this visit. */\n  .acc-toggle-btn[hidden] {\n    display: none !important;\n  }\n\n  .acc-toggle-btn {\n    position: fixed;\n    z-index: var(--acc-widget-z-index, 100000);\n    left: 30px;\n    bottom: 30px;\n    border-radius: 50%;\n    align-items: center;\n    justify-content: center;\n    width: var(--acc-button-size, 48px);\n    height: var(--acc-button-size, 48px);\n    display: flex;\n    cursor: pointer;\n    outline: none !important;\n    border: none !important;\n    box-shadow: inset 0 0 0 4px var(--acc-primary-color, #0072e4), inset 0 0 0 6px var(--acc-text-color-inverted, white), 0 2px 5px rgba(0,0,0,0.2) !important;\n    background: var(--acc-primary-color, #0072e4) !important;\n    transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;\n    overflow: visible;\n    /* Margins on a fixed box add to the edges it is anchored to, so the\n       configured offset stays clear of notches and the home indicator on\n       edge-to-edge pages (viewport-fit=cover); env() is 0 elsewhere. */\n    margin: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);\n    touch-action: manipulation;\n  }\n  \n  .acc-toggle-btn .acc-toggle-icon {\n    width: 69%;\n    height: 69%;\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n  }\n\n  .acc-toggle-btn .acc-toggle-icon svg {\n    width: 100%;\n    height: 100%;\n    fill: var(--acc-text-color-inverted, white);\n    transition: none;\n  }\n  \n  /* Touch screens keep :hover after a tap, which left the button zoomed. */\n  @media (hover: hover) {\n    .acc-toggle-btn:hover {\n      transform: scale(1.12);\n    }\n  }\n\n  /* The menu panel replaces the button while open; closeMenu() restores\n     aria-expanded before moving focus back here, so the button is visible\n     and focusable again by the time it receives focus. */\n  .acc-toggle-btn[aria-expanded=\"true\"] {\n    opacity: 0;\n    visibility: hidden;\n    pointer-events: none;\n  }\n\n  .acc-violation-bubble {\n    position: absolute;\n    top: -8px;\n    right: -8px;\n    min-width: 24px;\n    height: 24px;\n    border-radius: 12px;\n    font-size: 11px;\n    font-weight: 700;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    padding: 0 4px;\n    pointer-events: none;\n    z-index: 1;\n    color: #fff;\n    border: none;\n    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);\n  }\n\n  .acc-violation-bubble[data-severity=\"critical\"] {\n    background: #d32f2f;\n    color: #fff;\n  }\n\n  .acc-violation-bubble[data-severity=\"serious\"] {\n    background: #f57c00;\n    color: #fff;\n  }\n\n  .acc-violation-bubble[data-severity=\"moderate\"] {\n    background: #fbc02d;\n    color: #333;\n  }\n\n  .acc-violation-bubble[hidden] {\n    display: none;\n  }\n\n  .acc-toggle-btn:focus {\n    outline: none !important;\n  }\n\n  .acc-toggle-btn:focus-visible {\n    outline: 3px solid var(--acc-focus-ring-color, #0072e4) !important;\n    outline-offset: 2px;\n  }\n\n  @media (prefers-reduced-motion: reduce) {\n    .acc-toggle-btn {\n      transition: none;\n    }\n\n    .acc-toggle-btn .acc-toggle-icon svg {\n      transition: none;\n    }\n\n  }\n\n  /* Windows high-contrast themes (forced colors): the system blanks the\n     blue disc and the shadow ring, which left a white figure on white.\n     The button gets an outline in the system's colours and the figure\n     takes the button text colour. */\n  @media (forced-colors: active) {\n    .acc-toggle-btn {\n      border: 2px solid ButtonText !important;\n    }\n\n    .acc-toggle-btn .acc-toggle-icon svg {\n      fill: ButtonText;\n    }\n  }\n";
 
-var reportCSS = "/* The report and Page Structure dialogs, built from the menu's pieces: a\n   light grey sheet, white cards, soft pills and the same type sizes. No\n   primary colour here; these are for reading. They live in the page's\n   own document, not the widget's shadow root, so the theme variables are\n   read with fallbacks. */\n.acc-report-panel {\n  display: none;\n  position: fixed;\n  top: 0;\n  left: 0;\n  right: 0;\n  bottom: 0;\n  z-index: calc(var(--acc-widget-z-index, 100000) + 10);\n  /* The menu's font, when it has been registered; otherwise the device's. */\n  font-family: \"AccessibleWeb Inter\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", sans-serif;\n  font-size: 15px;\n  line-height: 1.5;\n  letter-spacing: normal;\n  word-spacing: normal;\n  color: var(--acc-text-color, #222222);\n  --acc-report-muted: #5b6472;\n  --acc-report-sheet: var(--acc-bg-color, #f3f5f8);\n  --acc-report-card: var(--acc-card-bg, #ffffff);\n  /* A step darker than the dialog's grey, so a hovered white card stands\n     out from both. */\n  --acc-hover-tint: #e7eaee;\n}\n@supports (color: color-mix(in srgb, red 50%, transparent)) {\n  .acc-report-panel {\n    --acc-hover-tint: color-mix(in srgb, var(--acc-hover-color, #c4cad3) 40%, var(--acc-card-bg, #ffffff));\n  }\n}\n.acc-report-panel *,\n.acc-report-panel *::before,\n.acc-report-panel *::after {\n  box-sizing: border-box;\n}\n/* The dialog hangs from a fixed point near the top and grows downward.\n   Centred, it re-centred itself every time a card opened or the results\n   arrived, so everything on it jumped. */\n.acc-report-panel.acc-report-visible {\n  display: flex;\n  align-items: flex-start;\n  justify-content: center;\n}\n.acc-report-overlay {\n  position: absolute;\n  top: 0;\n  left: 0;\n  right: 0;\n  bottom: 0;\n  background: rgba(0, 0, 0, 0.6);\n}\n.acc-report-dialog {\n  position: relative;\n  display: flex;\n  flex-direction: column;\n  overflow: hidden;\n  width: 92%;\n  max-width: 760px;\n  margin-top: 7.5vh;\n  max-height: 85vh;\n  /* dvh tracks the visible area while mobile browser toolbars show. */\n  margin-top: 7.5dvh;\n  max-height: 85dvh;\n  border-radius: 28px;\n  background: var(--acc-report-sheet);\n  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.2);\n}\n.acc-report-header {\n  flex-shrink: 0;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  padding: 16px 24px 12px 28px;\n  padding-inline: 28px 24px;\n  /* A line from edge to edge divides the title from what scrolls. */\n  border-bottom: 1px solid #dde1e7;\n}\n.acc-report-heading {\n  display: flex;\n  flex-direction: row;\n  flex-wrap: wrap;\n  align-items: baseline;\n  gap: 2px 10px;\n  min-width: 0;\n}\n.acc-report-title {\n  margin: 0;\n  font-family: inherit;\n  font-size: 17px;\n  font-weight: 600;\n  line-height: 1.3;\n  letter-spacing: normal;\n  color: var(--acc-text-color, #222222);\n}\n/* The credit sits beside the title, and drops under it when short of room. */\n.acc-report-powered {\n  font-size: 13px;\n  line-height: 1.3;\n  color: var(--acc-report-muted);\n}\n.acc-report-passed {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n}\n.acc-report-passed svg {\n  flex-shrink: 0;\n  width: 16px;\n  height: 16px;\n  fill: #2e7d32;\n  color: #2e7d32;\n}\n.acc-report-close {\n  flex-shrink: 0;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  width: 36px;\n  height: 36px;\n  padding: 0;\n  border: none;\n  border-radius: 50%;\n  background: var(--acc-report-card);\n  box-shadow: 0 1px 2px rgba(31, 41, 51, 0.06);\n  cursor: pointer;\n  transition: background-color 0.15s ease;\n}\n@media (hover: hover) {\n  .acc-report-close:hover {\n    background: var(--acc-hover-tint);\n  }\n}\n.acc-report-close:focus-visible {\n  outline: 2px solid var(--acc-focus-ring-color, #0072e4);\n  outline-offset: 2px;\n}\n.acc-report-close svg {\n  width: 20px;\n  height: 20px;\n  fill: var(--acc-text-color, #222222);\n  color: var(--acc-text-color, #222222);\n}\n.acc-report-content {\n  flex: 1 1 auto;\n  min-height: 0;\n  overflow-y: auto;\n  overscroll-behavior: contain;\n  padding: 12px 24px 24px;\n  scrollbar-width: thin;\n  scrollbar-color: #7c8594 transparent;\n  /* Room for an always-visible scrollbar is kept from the start, so the\n     cards do not shift sideways when one opens and the list gets long\n     enough to scroll. That room comes out of the end padding (measured\n     in openReportPanel), so the cards stay centred. */\n  scrollbar-gutter: stable;\n  padding-inline-end: max(4px, calc(24px - var(--acc-report-gutter, 0px)));\n}\n.acc-report-loading {\n  padding: 40px 16px;\n  text-align: center;\n  color: var(--acc-report-muted);\n}\n.acc-report-error {\n  padding: 24px 16px;\n  text-align: center;\n  color: #c62828;\n}\n.acc-report-summary {\n  display: grid;\n  grid-template-columns: repeat(4, minmax(0, 1fr));\n  gap: 8px;\n}\n.acc-report-stat {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 6px;\n  padding: 18px 8px 16px;\n  border-radius: 22px;\n  background: var(--acc-report-card);\n  box-shadow: 0 1px 2px rgba(31, 41, 51, 0.06);\n  text-align: center;\n}\n.acc-report-stat-value {\n  font-size: 28px;\n  font-weight: 600;\n  line-height: 1.1;\n}\n.acc-report-stat-label {\n  font-size: 13px;\n  line-height: 1.3;\n  color: var(--acc-report-muted);\n  overflow-wrap: anywhere;\n}\n/* Each of these is at least 4.5 to 1 against white. */\n.acc-report-stat.critical .acc-report-stat-value { color: #c62828; }\n.acc-report-stat.serious .acc-report-stat-value { color: #b45309; }\n.acc-report-stat.moderate .acc-report-stat-value { color: #8a6100; }\n.acc-report-stat.minor .acc-report-stat-value { color: #4d7c0f; }\n.acc-report-section {\n  margin-bottom: 24px;\n}\n.acc-report-section:last-child {\n  margin-bottom: 0;\n}\n.acc-report-section-title {\n  margin: 0 0 10px;\n  padding: 0 4px;\n  font-size: 15px;\n  font-weight: 600;\n  color: var(--acc-text-color, #222222);\n}\n.acc-report-note {\n  margin: 0;\n  padding: 0 4px;\n  font-size: 13px;\n  color: var(--acc-report-muted);\n}\n/* The note under a section's title sits close to it, above the cards. */\n.acc-report-section-title + .acc-report-note {\n  margin: -8px 0 10px;\n}\n.acc-report-violation {\n  margin-bottom: 8px;\n  overflow: hidden;\n  border-radius: 22px;\n  background: var(--acc-report-card);\n  box-shadow: 0 1px 2px rgba(31, 41, 51, 0.06);\n}\n.acc-report-violation:last-child {\n  margin-bottom: 0;\n}\n/* A real button, so a card opens with the keyboard. */\n.acc-report-violation-header {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  width: 100%;\n  min-height: 56px;\n  margin: 0;\n  padding: 10px 16px;\n  border: none;\n  border-radius: 22px;\n  background: transparent;\n  font: inherit;\n  color: inherit;\n  text-align: start;\n  cursor: pointer;\n  transition: background-color 0.15s ease;\n}\n@media (hover: hover) {\n  .acc-report-violation-header:hover {\n    background: var(--acc-hover-tint);\n  }\n}\n.acc-report-violation-header:focus-visible {\n  outline: 2px solid var(--acc-focus-ring-color, #0072e4);\n  outline-offset: -2px;\n}\n/* Arrow at the end of the row; it turns over when the card is open. */\n.acc-report-violation-header::after {\n  content: \"\";\n  flex-shrink: 0;\n  width: 8px;\n  height: 8px;\n  margin: 0 4px 3px;\n  border-right: 1.5px solid var(--acc-report-muted);\n  border-bottom: 1.5px solid var(--acc-report-muted);\n  transform: rotate(45deg);\n  transition: transform 0.2s ease;\n}\n.acc-report-violation.expanded .acc-report-violation-header::after {\n  margin: 3px 4px 0;\n  transform: rotate(-135deg);\n}\n/* Soft pills: a light tint with dark text of the same colour. */\n.acc-report-violation-impact {\n  flex-shrink: 0;\n  padding: 4px 10px;\n  border-radius: 999px;\n  font-size: 13px;\n  font-weight: 600;\n  line-height: 1.3;\n}\n.acc-report-violation-impact.critical { background: #fdecea; color: #a61b1b; }\n.acc-report-violation-impact.serious { background: #fff0e0; color: #8f3f00; }\n.acc-report-violation-impact.moderate { background: #fff4cf; color: #6f4e00; }\n.acc-report-violation-impact.minor { background: #edf5df; color: #3d6210; }\n.acc-report-violation-title {\n  flex: 1 1 auto;\n  min-width: 0;\n  font-size: 15px;\n  font-weight: 600;\n  line-height: 1.35;\n  color: var(--acc-text-color, #222222);\n}\n.acc-report-violation-count {\n  flex-shrink: 0;\n  padding: 3px 10px;\n  border-radius: 999px;\n  background: var(--acc-report-sheet);\n  font-size: 13px;\n  line-height: 1.3;\n  color: var(--acc-report-muted);\n  white-space: nowrap;\n}\n.acc-report-violation-details {\n  display: none;\n  padding: 4px 16px 16px;\n}\n.acc-report-violation.expanded .acc-report-violation-details {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 12px;\n}\n.acc-report-violation-desc {\n  margin: 0;\n  font-size: 15px;\n  color: var(--acc-report-muted);\n}\n/* \"How to Fix\" opens the rule's page on another site. */\n.acc-report-violation-help {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  min-height: 36px;\n  padding: 0 14px;\n  border-radius: 18px;\n  background: var(--acc-report-sheet);\n  font-size: 13px;\n  font-weight: 600;\n  line-height: 1.3;\n  color: var(--acc-text-color, #222222);\n  text-decoration: none;\n  transition: background-color 0.15s ease;\n}\n.acc-report-violation-help svg {\n  flex-shrink: 0;\n  width: 16px;\n  height: 16px;\n  fill: currentColor;\n}\n@media (hover: hover) {\n  .acc-report-violation-help:hover {\n    background: #e0e4ea;\n  }\n}\n.acc-report-violation-help:focus-visible {\n  outline: 2px solid var(--acc-focus-ring-color, #0072e4);\n  outline-offset: 2px;\n}\n.acc-report-node {\n  align-self: stretch;\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n}\n/* The element's HTML, set like a code editor: a dark box with a label,\n   a copy button, and soft colours for tags, names and values. */\n.acc-report-code {\n  overflow: hidden;\n  border-radius: 16px;\n  background: #1b2028;\n}\n.acc-report-code-bar {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  height: 40px;\n  padding: 0 6px 0 16px;\n  padding-inline: 16px 6px;\n  border-bottom: 1px solid #2c333d;\n}\n.acc-report-code-lang {\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 12px;\n  line-height: 1;\n  color: #aab3c0;\n}\n.acc-report-copy {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  width: 32px;\n  height: 32px;\n  padding: 0;\n  border: none;\n  border-radius: 10px;\n  background: transparent;\n  cursor: pointer;\n}\n.acc-report-copy svg {\n  width: 18px;\n  height: 18px;\n  fill: #d5dbe3;\n  color: #d5dbe3;\n}\n.acc-report-copy.acc-report-copied svg {\n  fill: #b7e3a8;\n  color: #b7e3a8;\n}\n@media (hover: hover) {\n  .acc-report-copy:hover {\n    background: rgba(255, 255, 255, 0.1);\n  }\n}\n.acc-report-copy:focus-visible {\n  outline: 2px solid #ffffff;\n  outline-offset: -2px;\n}\n.acc-report-node-html {\n  margin: 0;\n  padding: 14px 16px 16px;\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 13px;\n  line-height: 1.6;\n  color: #e6edf3;\n  white-space: pre-wrap;\n  word-break: break-all;\n  direction: ltr;\n  text-align: left;\n}\n.acc-code-punct { color: #8b95a3; }\n.acc-code-tag { color: #f0b37e; }\n.acc-code-attr { color: #c5d1de; }\n.acc-code-value { color: #b7e3a8; }\n.acc-report-node-fix {\n  margin: 0;\n  font-size: 13px;\n  color: var(--acc-text-color, #222222);\n  /* The check's own advice can come as several short lines. */\n  white-space: pre-line;\n}\n.acc-report-node-fix strong {\n  font-weight: 600;\n}\n.acc-report-success {\n  padding: 32px 16px;\n  text-align: center;\n}\n.acc-report-success h3 {\n  margin: 0;\n  font-family: inherit;\n  font-size: 17px;\n  font-weight: 600;\n  line-height: 1.3;\n  color: var(--acc-text-color, #222222);\n}\n.acc-report-success-icon {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  width: 56px;\n  height: 56px;\n  margin: 0 auto 16px;\n  border-radius: 50%;\n  background: #2e7d32;\n}\n.acc-report-success-icon svg {\n  width: 28px;\n  height: 28px;\n  fill: #ffffff;\n  color: #ffffff;\n}\n@media (max-width: 600px) {\n  .acc-report-dialog {\n    width: calc(100% - 16px);\n    margin-top: 5vh;\n    max-height: 90vh;\n    margin-top: 5dvh;\n    max-height: 90dvh;\n  }\n  .acc-report-header {\n    padding: 12px 12px 12px 20px;\n    padding-inline: 20px 12px;\n  }\n  .acc-report-content {\n    padding: 12px 16px 20px;\n    padding-inline-end: max(4px, calc(16px - var(--acc-report-gutter, 0px)));\n  }\n  .acc-report-summary {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n  }\n  /* The pill and the count share the first line; the title gets its own. */\n  .acc-report-violation-header {\n    flex-wrap: wrap;\n    row-gap: 8px;\n    padding: 12px 14px;\n  }\n  .acc-report-violation-title {\n    order: 3;\n    flex-basis: 100%;\n  }\n  .acc-report-violation-count {\n    margin-inline-start: auto;\n  }\n}\n/* Touch input: the close button grows to a 44px target. */\n@media (pointer: coarse) {\n  .acc-report-close {\n    width: 44px;\n    height: 44px;\n  }\n}\n\n/* Windows high-contrast themes: icons take the system's colours (see the\n   same rule in menu.css). */\n@media (forced-colors: active) {\n  .acc-report-panel svg {\n    fill: CanvasText !important;\n    color: CanvasText !important;\n  }\n\n  .acc-report-panel button svg {\n    fill: ButtonText !important;\n    color: ButtonText !important;\n  }\n\n  .acc-report-panel a svg {\n    fill: LinkText !important;\n    color: LinkText !important;\n  }\n}\n";
+var reportCSS = "/* The report and Page Structure dialogs, built from the menu's pieces: a\n   light grey sheet, white cards, soft pills and the same type sizes. No\n   primary colour here; these are for reading. They live in the page's\n   own document, not the widget's shadow root, so the theme variables are\n   read with fallbacks. */\n.acc-report-panel {\n  display: none;\n  position: fixed;\n  top: 0;\n  left: 0;\n  right: 0;\n  bottom: 0;\n  z-index: calc(var(--acc-widget-z-index, 100000) + 10);\n  /* The menu's font, when it has been registered; otherwise the device's. */\n  font-family: var(--acc-font-family, \"AccessibleWeb Inter\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", sans-serif);\n  font-size: 15px;\n  line-height: 1.5;\n  letter-spacing: normal;\n  word-spacing: normal;\n  color: var(--acc-text-color, #222222);\n  --acc-report-muted: #5b6472;\n  --acc-report-sheet: var(--acc-bg-color, #f3f5f8);\n  --acc-report-card: var(--acc-card-bg, #ffffff);\n  /* A step darker than the dialog's grey, so a hovered white card stands\n     out from both. */\n  --acc-hover-tint: #e7eaee;\n}\n@supports (color: color-mix(in srgb, red 50%, transparent)) {\n  .acc-report-panel {\n    --acc-hover-tint: color-mix(in srgb, var(--acc-hover-color, #c4cad3) 40%, var(--acc-card-bg, #ffffff));\n  }\n}\n.acc-report-panel *,\n.acc-report-panel *::before,\n.acc-report-panel *::after {\n  box-sizing: border-box;\n}\n/* The dialog hangs from a fixed point near the top and grows downward.\n   Centred, it re-centred itself every time a card opened or the results\n   arrived, so everything on it jumped. */\n.acc-report-panel.acc-report-visible {\n  display: flex;\n  align-items: flex-start;\n  justify-content: center;\n}\n.acc-report-overlay {\n  position: absolute;\n  top: 0;\n  left: 0;\n  right: 0;\n  bottom: 0;\n  background: rgba(0, 0, 0, 0.6);\n}\n.acc-report-dialog {\n  position: relative;\n  display: flex;\n  flex-direction: column;\n  overflow: hidden;\n  width: 92%;\n  max-width: 760px;\n  margin-top: 7.5vh;\n  max-height: 85vh;\n  /* dvh tracks the visible area while mobile browser toolbars show. */\n  margin-top: 7.5dvh;\n  max-height: 85dvh;\n  border-radius: 28px;\n  background: var(--acc-report-sheet);\n  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.2);\n}\n.acc-report-header {\n  flex-shrink: 0;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  padding: 16px 24px 12px 28px;\n  padding-inline: 28px 24px;\n  /* A line from edge to edge divides the title from what scrolls. */\n  border-bottom: 1px solid #dde1e7;\n}\n.acc-report-heading {\n  display: flex;\n  flex-direction: row;\n  flex-wrap: wrap;\n  align-items: baseline;\n  gap: 2px 10px;\n  min-width: 0;\n}\n.acc-report-title {\n  margin: 0;\n  font-family: inherit;\n  font-size: 17px;\n  font-weight: 600;\n  line-height: 1.3;\n  letter-spacing: normal;\n  color: var(--acc-text-color, #222222);\n}\n/* The credit sits beside the title, and drops under it when short of room. */\n.acc-report-powered {\n  font-size: 13px;\n  line-height: 1.3;\n  color: var(--acc-report-muted);\n}\n.acc-report-passed {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n}\n.acc-report-passed svg {\n  flex-shrink: 0;\n  width: 16px;\n  height: 16px;\n  fill: #2e7d32;\n  color: #2e7d32;\n}\n.acc-report-close {\n  flex-shrink: 0;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  width: 36px;\n  height: 36px;\n  padding: 0;\n  border: none;\n  border-radius: 50%;\n  background: var(--acc-report-card);\n  box-shadow: 0 1px 2px rgba(31, 41, 51, 0.06);\n  cursor: pointer;\n  transition: background-color 0.15s ease;\n}\n@media (hover: hover) {\n  .acc-report-close:hover {\n    background: var(--acc-hover-tint);\n  }\n}\n.acc-report-close:focus-visible {\n  outline: 2px solid var(--acc-focus-ring-color, #0072e4);\n  outline-offset: 2px;\n}\n.acc-report-close svg {\n  width: 20px;\n  height: 20px;\n  fill: var(--acc-text-color, #222222);\n  color: var(--acc-text-color, #222222);\n}\n.acc-report-content {\n  flex: 1 1 auto;\n  min-height: 0;\n  overflow-y: auto;\n  overscroll-behavior: contain;\n  padding: 12px 24px 24px;\n  scrollbar-width: thin;\n  scrollbar-color: #7c8594 transparent;\n  /* Room for an always-visible scrollbar is kept from the start, so the\n     cards do not shift sideways when one opens and the list gets long\n     enough to scroll. That room comes out of the end padding (measured\n     in openReportPanel), so the cards stay centred. */\n  scrollbar-gutter: stable;\n  padding-inline-end: max(4px, calc(24px - var(--acc-report-gutter, 0px)));\n}\n.acc-report-loading {\n  padding: 40px 16px;\n  text-align: center;\n  color: var(--acc-report-muted);\n}\n.acc-report-error {\n  padding: 24px 16px;\n  text-align: center;\n  color: #c62828;\n}\n.acc-report-summary {\n  display: grid;\n  grid-template-columns: repeat(4, minmax(0, 1fr));\n  gap: 8px;\n}\n.acc-report-stat {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 6px;\n  padding: 18px 8px 16px;\n  border-radius: 22px;\n  background: var(--acc-report-card);\n  box-shadow: 0 1px 2px rgba(31, 41, 51, 0.06);\n  text-align: center;\n}\n.acc-report-stat-value {\n  font-size: 28px;\n  font-weight: 600;\n  line-height: 1.1;\n}\n.acc-report-stat-label {\n  font-size: 13px;\n  line-height: 1.3;\n  color: var(--acc-report-muted);\n  overflow-wrap: anywhere;\n}\n/* Each of these is at least 4.5 to 1 against white. */\n.acc-report-stat.critical .acc-report-stat-value { color: #c62828; }\n.acc-report-stat.serious .acc-report-stat-value { color: #b45309; }\n.acc-report-stat.moderate .acc-report-stat-value { color: #8a6100; }\n.acc-report-stat.minor .acc-report-stat-value { color: #4d7c0f; }\n.acc-report-section {\n  margin-bottom: 24px;\n}\n.acc-report-section:last-child {\n  margin-bottom: 0;\n}\n.acc-report-section-title {\n  margin: 0 0 10px;\n  padding: 0 4px;\n  font-size: 15px;\n  font-weight: 600;\n  color: var(--acc-text-color, #222222);\n}\n.acc-report-note {\n  margin: 0;\n  padding: 0 4px;\n  font-size: 13px;\n  color: var(--acc-report-muted);\n}\n/* The note under a section's title sits close to it, above the cards. */\n.acc-report-section-title + .acc-report-note {\n  margin: -8px 0 10px;\n}\n.acc-report-violation {\n  margin-bottom: 8px;\n  overflow: hidden;\n  border-radius: 22px;\n  background: var(--acc-report-card);\n  box-shadow: 0 1px 2px rgba(31, 41, 51, 0.06);\n}\n.acc-report-violation:last-child {\n  margin-bottom: 0;\n}\n/* A real button, so a card opens with the keyboard. */\n.acc-report-violation-header {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  width: 100%;\n  min-height: 56px;\n  margin: 0;\n  padding: 10px 16px;\n  border: none;\n  border-radius: 22px;\n  background: transparent;\n  font: inherit;\n  color: inherit;\n  text-align: start;\n  cursor: pointer;\n  transition: background-color 0.15s ease;\n}\n@media (hover: hover) {\n  .acc-report-violation-header:hover {\n    background: var(--acc-hover-tint);\n  }\n}\n.acc-report-violation-header:focus-visible {\n  outline: 2px solid var(--acc-focus-ring-color, #0072e4);\n  outline-offset: -2px;\n}\n/* Arrow at the end of the row; it turns over when the card is open. */\n.acc-report-violation-header::after {\n  content: \"\";\n  flex-shrink: 0;\n  width: 8px;\n  height: 8px;\n  margin: 0 4px 3px;\n  border-right: 1.5px solid var(--acc-report-muted);\n  border-bottom: 1.5px solid var(--acc-report-muted);\n  transform: rotate(45deg);\n  transition: transform 0.2s ease;\n}\n.acc-report-violation.expanded .acc-report-violation-header::after {\n  margin: 3px 4px 0;\n  transform: rotate(-135deg);\n}\n/* Soft pills: a light tint with dark text of the same colour. */\n.acc-report-violation-impact {\n  flex-shrink: 0;\n  padding: 4px 10px;\n  border-radius: 999px;\n  font-size: 13px;\n  font-weight: 600;\n  line-height: 1.3;\n}\n.acc-report-violation-impact.critical { background: #fdecea; color: #a61b1b; }\n.acc-report-violation-impact.serious { background: #fff0e0; color: #8f3f00; }\n.acc-report-violation-impact.moderate { background: #fff4cf; color: #6f4e00; }\n.acc-report-violation-impact.minor { background: #edf5df; color: #3d6210; }\n.acc-report-violation-title {\n  flex: 1 1 auto;\n  min-width: 0;\n  font-size: 15px;\n  font-weight: 600;\n  line-height: 1.35;\n  color: var(--acc-text-color, #222222);\n}\n.acc-report-violation-count {\n  flex-shrink: 0;\n  padding: 3px 10px;\n  border-radius: 999px;\n  background: var(--acc-report-sheet);\n  font-size: 13px;\n  line-height: 1.3;\n  color: var(--acc-report-muted);\n  white-space: nowrap;\n}\n.acc-report-violation-details {\n  display: none;\n  padding: 4px 16px 16px;\n}\n.acc-report-violation.expanded .acc-report-violation-details {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 12px;\n}\n.acc-report-violation-desc {\n  margin: 0;\n  font-size: 15px;\n  color: var(--acc-report-muted);\n}\n/* \"How to Fix\" opens the rule's page on another site. */\n.acc-report-violation-help {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  min-height: 36px;\n  padding: 0 14px;\n  border-radius: 18px;\n  background: var(--acc-report-sheet);\n  font-size: 13px;\n  font-weight: 600;\n  line-height: 1.3;\n  color: var(--acc-text-color, #222222);\n  text-decoration: none;\n  transition: background-color 0.15s ease;\n}\n.acc-report-violation-help svg {\n  flex-shrink: 0;\n  width: 16px;\n  height: 16px;\n  fill: currentColor;\n}\n@media (hover: hover) {\n  .acc-report-violation-help:hover {\n    background: #e0e4ea;\n  }\n}\n.acc-report-violation-help:focus-visible {\n  outline: 2px solid var(--acc-focus-ring-color, #0072e4);\n  outline-offset: 2px;\n}\n.acc-report-node {\n  align-self: stretch;\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n}\n/* The element's HTML, set like a code editor: a dark box with a label,\n   a copy button, and soft colours for tags, names and values. */\n.acc-report-code {\n  overflow: hidden;\n  border-radius: 16px;\n  background: #1b2028;\n}\n.acc-report-code-bar {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  height: 40px;\n  padding: 0 6px 0 16px;\n  padding-inline: 16px 6px;\n  border-bottom: 1px solid #2c333d;\n}\n.acc-report-code-lang {\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 12px;\n  line-height: 1;\n  color: #aab3c0;\n}\n.acc-report-copy {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  width: 32px;\n  height: 32px;\n  padding: 0;\n  border: none;\n  border-radius: 10px;\n  background: transparent;\n  cursor: pointer;\n}\n.acc-report-copy svg {\n  width: 18px;\n  height: 18px;\n  fill: #d5dbe3;\n  color: #d5dbe3;\n}\n.acc-report-copy.acc-report-copied svg {\n  fill: #b7e3a8;\n  color: #b7e3a8;\n}\n@media (hover: hover) {\n  .acc-report-copy:hover {\n    background: rgba(255, 255, 255, 0.1);\n  }\n}\n.acc-report-copy:focus-visible {\n  outline: 2px solid #ffffff;\n  outline-offset: -2px;\n}\n.acc-report-node-html {\n  margin: 0;\n  padding: 14px 16px 16px;\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 13px;\n  line-height: 1.6;\n  color: #e6edf3;\n  white-space: pre-wrap;\n  word-break: break-all;\n  direction: ltr;\n  text-align: left;\n}\n.acc-code-punct { color: #8b95a3; }\n.acc-code-tag { color: #f0b37e; }\n.acc-code-attr { color: #c5d1de; }\n.acc-code-value { color: #b7e3a8; }\n.acc-report-node-fix {\n  margin: 0;\n  font-size: 13px;\n  color: var(--acc-text-color, #222222);\n  /* The check's own advice can come as several short lines. */\n  white-space: pre-line;\n}\n.acc-report-node-fix strong {\n  font-weight: 600;\n}\n.acc-report-success {\n  padding: 32px 16px;\n  text-align: center;\n}\n.acc-report-success h3 {\n  margin: 0;\n  font-family: inherit;\n  font-size: 17px;\n  font-weight: 600;\n  line-height: 1.3;\n  color: var(--acc-text-color, #222222);\n}\n.acc-report-success-icon {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  width: 56px;\n  height: 56px;\n  margin: 0 auto 16px;\n  border-radius: 50%;\n  background: #2e7d32;\n}\n.acc-report-success-icon svg {\n  width: 28px;\n  height: 28px;\n  fill: #ffffff;\n  color: #ffffff;\n}\n@media (max-width: 600px) {\n  .acc-report-dialog {\n    width: calc(100% - 16px);\n    margin-top: 5vh;\n    max-height: 90vh;\n    margin-top: 5dvh;\n    max-height: 90dvh;\n  }\n  .acc-report-header {\n    padding: 12px 12px 12px 20px;\n    padding-inline: 20px 12px;\n  }\n  .acc-report-content {\n    padding: 12px 16px 20px;\n    padding-inline-end: max(4px, calc(16px - var(--acc-report-gutter, 0px)));\n  }\n  .acc-report-summary {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n  }\n  /* The pill and the count share the first line; the title gets its own. */\n  .acc-report-violation-header {\n    flex-wrap: wrap;\n    row-gap: 8px;\n    padding: 12px 14px;\n  }\n  .acc-report-violation-title {\n    order: 3;\n    flex-basis: 100%;\n  }\n  .acc-report-violation-count {\n    margin-inline-start: auto;\n  }\n}\n/* Touch input: the close button grows to a 44px target. */\n@media (pointer: coarse) {\n  .acc-report-close {\n    width: 44px;\n    height: 44px;\n  }\n}\n\n/* Windows high-contrast themes: icons take the system's colours (see the\n   same rule in menu.css). */\n@media (forced-colors: active) {\n  .acc-report-panel svg {\n    fill: CanvasText !important;\n    color: CanvasText !important;\n  }\n\n  .acc-report-panel button svg {\n    fill: ButtonText !important;\n    color: ButtonText !important;\n  }\n\n  .acc-report-panel a svg {\n    fill: LinkText !important;\n    color: LinkText !important;\n  }\n}\n";
 
 var readingGuideCSS = ".acc-rg {\n  position: fixed;\n  left: 0;\n  right: 0;\n  width: 100%;\n  pointer-events: none;\n  background-color: rgba(0, 0, 0, 0.4);\n  /* Below the widget's overlay (z - 1) and panel, so the guide dims the\n     page but never the open menu or the toggle button. */\n  z-index: calc(var(--acc-widget-z-index, 100000) - 2);\n}\n.acc-rg-top {\n  top: 0;\n  /* A line along each edge of the reading window shows the eye where it\n     starts and ends, also on a page too dark for the shade to show. The\n     white hairline beside it keeps the line visible on dark pages. */\n  box-sizing: border-box;\n  border-bottom: 3px solid var(--acc-primary-color, #0072e4);\n  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);\n}\n.acc-rg-bottom {\n  bottom: 0;\n  box-sizing: border-box;\n  border-top: 3px solid var(--acc-primary-color, #0072e4);\n  box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.9);\n}\n/* Softer overlay when high contrast is active */\nbody.acc-high-contrast-mode .acc-rg {\n  background-color: rgba(0, 0, 0, 0.25);\n}\n";
 
@@ -6660,6 +6720,9 @@ const styleMethods = {
 
   injectStyle(id, css, { forceElement = false } = {}) {
     if (!css || typeof document === 'undefined') return;
+    // Every id the widget has put on the page, for destroy().
+    if (!this.injectedStyleIds) this.injectedStyleIds = new Set();
+    this.injectedStyleIds.add(id);
     try {
       if (!forceElement && this.canUseAdoptedStyleSheets()) {
         let sheet = this.adoptedSheets.get(id);
@@ -6787,6 +6850,7 @@ const styleMethods = {
       '--acc-bg-color': this.widgetTheme.backgroundColor,
       '--acc-text-color': this.widgetTheme.textColor,
       '--acc-text-color-inverted': this.widgetTheme.textColorInverted,
+      '--acc-font-family': this.widgetTheme.fontFamily,
       '--acc-card-bg': this.widgetTheme.cardBackground,
       '--acc-border-color': this.widgetTheme.borderColor,
       '--acc-focus-ring-color': this.widgetTheme.focusRingColor,
@@ -6801,9 +6865,31 @@ const styleMethods = {
       '--acc-button-size': this.widgetTheme.buttonSize
     };
 
+    const style = document.documentElement.style;
+    if (!this.originalThemeVariables) this.originalThemeVariables = new Map();
     Object.entries(vars).forEach(([key, value]) => {
-      document.documentElement.style.setProperty(key, value);
+      if (!this.originalThemeVariables.has(key)) {
+        this.originalThemeVariables.set(key, [style.getPropertyValue(key), style.getPropertyPriority(key)]);
+      }
+      style.setProperty(key, value);
     });
+  },
+
+  // Restore only the properties we touched, including any inline values
+  // the host page had before the widget started.
+  clearThemeVariables() {
+    if (!this.originalThemeVariables || typeof document === 'undefined') return;
+    const style = document.documentElement.style;
+    this.originalThemeVariables.forEach(([value, priority], key) => style.setProperty(key, value, priority));
+    this.originalThemeVariables.clear();
+  },
+
+  // Removes every stylesheet injectStyle() added to the document.
+  removeInjectedStyles() {
+    if (!this.injectedStyleIds) return;
+    this.injectedStyleIds.forEach((id) => this.removeStyle(id));
+    this.injectedStyleIds.clear();
+    this.staticStylesRegistered = false;
   },
 
   registerStaticStyles() {
@@ -6874,6 +6960,7 @@ const READABLE_FONT_FACES = {
 
 const SYSTEM_PREFERS_REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 const SYSTEM_PREFERS_CONTRAST = '(prefers-contrast: more)';
+const SMIL_ANIMATIONS = 'animate, animateMotion, animateTransform, animateColor, set';
 
 /** @type {{ [methodName: string]: (this: AccessibleWebWidget, ...args: any[]) => any }} */
 const coreFeatureMethods = {
@@ -7417,17 +7504,39 @@ const coreFeatureMethods = {
       });
     },
 
+  /**
+   * Stop Animations. CSS ends keyframe animations at once (on their last
+   * frame) and makes transitions near-instant, on elements and on their
+   * ::before/::after boxes, and resets CSS scroll-behavior on the root. Script
+   * animations (Web Animations) are finished or, when endless, paused;
+   * SVG SMIL, videos and GIFs are paused in the DOM. canvas and
+   * requestAnimationFrame loops cannot be stopped.
+   * @param {boolean} [enable]
+   * @returns {void}
+   */
   pauseMotion(enable = false) {
+    const all = 'html.acc-pause-motion *';
     const config = {
       id: "pause-motion",
-      selector: "html",
-      childrenSelector: ['*'],
-      styles: { 'transition': 'none', 'animation-fill-mode': 'forwards', 'animation-iteration-count': '1', 'animation-duration': '.01s' }
+      // A 1ms transition, not "transition: none": the end state comes at
+      // once, but transitionend still fires for page code waiting on it.
+      css: `
+        ${all}, ${all}::before, ${all}::after {
+          transition-duration: .001s !important;
+          transition-delay: 0s !important;
+          animation-duration: .01s !important;
+          animation-delay: 0s !important;
+          animation-iteration-count: 1 !important;
+          animation-fill-mode: forwards !important;
+        }
+        html.acc-pause-motion { scroll-behavior: auto !important; }
+      `
     };
     this.applyToolStyle({ ...config, enable });
-    // CSS only stops transitions and keyframe animations; videos and
-    // animated GIFs need DOM work. The Seizure Safe profile bundles this
-    // feature, so flashing media has to actually stop.
+    // CSS only reaches transitions and keyframe animations; videos,
+    // animated GIFs, Web Animations and SVG SMIL need DOM work. The
+    // Seizure Safe profile bundles this feature, so flashing media has to
+    // actually stop.
     this.setMediaMotionPaused(!!enable);
   },
 
@@ -7455,12 +7564,16 @@ const coreFeatureMethods = {
     const src = img.currentSrc || img.src || '';
     if (!/\.gif($|[?#])/i.test(src) && !/^data:image\/gif/i.test(src)) return;
     if (!img.complete || !img.naturalWidth) {
-      if (img.getAttribute('data-acc-gif-pending')) return;
-      img.setAttribute('data-acc-gif-pending', 'true');
-      img.addEventListener('load', () => {
-        img.removeAttribute('data-acc-gif-pending');
-        if (this.isMotionPauseActive()) this.freezeGifImage(img);
-      }, { once: true });
+      if (this.pendingGifs.has(img)) return;
+      const finish = (event) => {
+        img.removeEventListener('load', finish);
+        img.removeEventListener('error', finish);
+        this.pendingGifs.delete(img);
+        if (event?.type === 'load' && this.isMotionPauseActive()) this.freezeGifImage(img);
+      };
+      this.pendingGifs.set(img, finish);
+      img.addEventListener('load', finish);
+      img.addEventListener('error', finish);
       return;
     }
     try {
@@ -7492,6 +7605,7 @@ const coreFeatureMethods = {
   },
 
   unfreezeGifImages() {
+    this.pendingGifs.forEach(finish => finish());
     (this.frozenGifs || []).forEach(({ img, canvas, inlineDisplay }) => {
       if (canvas) canvas.remove();
       if (img) {
@@ -7502,32 +7616,153 @@ const coreFeatureMethods = {
     this.frozenGifs = [];
   },
 
+  /**
+   * Pauses the videos, animated GIFs and SVG SMIL animations in a subtree.
+   * @param {Document | Element} root
+   * @returns {void}
+   */
   applyMotionPauseToMedia(root) {
     if (!root || typeof root.querySelectorAll !== 'function') return;
     if (root instanceof Element) {
       if (root.matches?.('video')) this.pauseVideoElement(root);
       if (root.matches?.('img')) this.freezeGifImage(root);
+      if (root.matches(SMIL_ANIMATIONS)) this.pauseSvgAnimations(root.ownerSVGElement);
     }
     root.querySelectorAll('video').forEach((video) => this.pauseVideoElement(video));
     root.querySelectorAll('img').forEach((img) => this.freezeGifImage(img));
+    // Start at the animation, so static icons are skipped and adding an
+    // animation inside an existing SVG also pauses its timeline.
+    root.querySelectorAll(SMIL_ANIMATIONS).forEach((node) => this.pauseSvgAnimations(node.ownerSVGElement));
   },
 
+  /**
+   * Pauses the SMIL animations (<animate> etc.) of one <svg>, unless the
+   * page paused them itself, and remembers it so they can be resumed.
+   * @param {Element} svg
+   * @returns {void}
+   */
+  pauseSvgAnimations(svg) {
+    if (typeof svg?.pauseAnimations !== 'function') return;
+    if (!svg.isConnected || svg.closest('.acc-container')) return;
+    try {
+      if (svg.animationsPaused()) return;
+      svg.pauseAnimations();
+      this.pausedSvgRoots = this.pausedSvgRoots || [];
+      this.pausedSvgRoots.push(svg);
+    } catch {
+      // Leave the SVG animating rather than break it.
+    }
+  },
+
+  // Several mutation callbacks and feature updates can share one frame.
+  // Only request a frame when something has changed.
+  scheduleAnimationSweep() {
+    if (this.motionSweepFrame != null || typeof document.getAnimations !== 'function') return;
+    this.motionSweepFrame = requestAnimationFrame(() => {
+      this.motionSweepFrame = null;
+      this.pauseWebAnimations();
+    });
+  },
+
+  /**
+   * Stops the running animations that scripts started with
+   * element.animate() and the like, as the stylesheet does with CSS ones:
+   * one with an end jumps to it, so `finished` and `onfinish` still come
+   * for page code waiting on them; an endless one is paused, since it
+   * cannot finish. CSS animations and transitions are left to the
+   * stylesheet, and the widget's own UI is left alone.
+   * @returns {void}
+   */
+  pauseWebAnimations() {
+    if (typeof document === 'undefined' || typeof document.getAnimations !== 'function') return;
+    const isCss = (animation) =>
+      (typeof CSSAnimation === 'function' && animation instanceof CSSAnimation) ||
+      (typeof CSSTransition === 'function' && animation instanceof CSSTransition);
+    this.pausedWebAnimations = this.pausedWebAnimations || [];
+    document.getAnimations().forEach((animation) => {
+      if (isCss(animation) || animation.playState !== 'running') return;
+      const target = animation.effect?.target;
+      if (target?.closest?.('.acc-container, .acc-rg-container, #acc-widget-host')) return;
+      if (target?.getRootNode?.()?.host?.id === 'acc-widget-host') return;
+      const endTime = animation.effect?.getComputedTiming?.().endTime;
+      try {
+        if (Number.isFinite(endTime)) {
+          animation.finish();
+        } else {
+          animation.pause();
+          this.pausedWebAnimations.push(animation);
+        }
+      } catch {
+        // An animation that cannot finish or pause keeps running.
+      }
+    });
+  },
+
+  /**
+   * Resumes exactly the Web Animations and SVG roots Stop Animations
+   * paused; anything the page paused, cancelled or finished meanwhile
+   * stays as it is.
+   * @returns {void}
+   */
+  resumeScriptedAnimations() {
+    (this.pausedWebAnimations || []).forEach((animation) => {
+      if (animation.playState !== 'paused') return;
+      try {
+        animation.play();
+      } catch {
+        // Ignore animations that can no longer play.
+      }
+    });
+    this.pausedWebAnimations = [];
+    (this.pausedSvgRoots || []).forEach((svg) => {
+      try {
+        svg.unpauseAnimations();
+      } catch {
+        // Ignore SVGs that were removed or replaced.
+      }
+    });
+    this.pausedSvgRoots = [];
+  },
+
+  /**
+   * Turns the DOM side of Stop Animations on or off: videos, GIFs, Web
+   * Animations and SVG SMIL, now and in content added later.
+   * @param {boolean} enable
+   * @returns {void}
+   */
   setMediaMotionPaused(enable) {
     if (typeof document === 'undefined') return;
     if (enable) {
       this.applyMotionPauseToMedia(document);
+      this.scheduleAnimationSweep();
       if (!this.motionPauseObserver && document.body && typeof MutationObserver === 'function') {
         this.motionPauseObserver = new MutationObserver((mutations) => {
+          let added = false;
+          let removed = false;
           mutations.forEach((mutation) => {
+            if (mutation.removedNodes.length) removed = true;
             mutation.addedNodes.forEach((node) => {
               if (!(node instanceof Element)) return;
+              added = true;
               this.applyMotionPauseToMedia(node);
             });
           });
+          if (added) this.scheduleAnimationSweep();
+          if (removed && this.pausedSvgRoots?.length) {
+            this.pausedSvgRoots = this.pausedSvgRoots.filter((svg) => {
+              if (svg.isConnected && svg.querySelector(SMIL_ANIMATIONS)) return true;
+              svg.unpauseAnimations();
+              return false;
+            });
+          }
         });
         this.motionPauseObserver.observe(document.body, { childList: true, subtree: true });
       }
     } else {
+      if (this.motionSweepFrame != null) {
+        cancelAnimationFrame(this.motionSweepFrame);
+        this.motionSweepFrame = null;
+      }
       if (this.motionPauseObserver) {
         this.motionPauseObserver.disconnect();
         this.motionPauseObserver = null;
@@ -7546,6 +7781,7 @@ const coreFeatureMethods = {
         }
       });
       this.unfreezeGifImages();
+      this.resumeScriptedAnimations();
     }
   },
 
@@ -8163,10 +8399,6 @@ const coreFeatureMethods = {
 
   resetEnhancements() {
       this.saveConfig({ states: {}, systemDefaults: {}, profileSnapshots: {} });
-      this.activeColorFilterKey = null;
-      this.unfilteredBodyBackground = null;
-      // Drops a reading font still waiting for its file.
-      this.readableFontRequest = (this.readableFontRequest || 0) + 1;
       Object.keys(this.multiLevelFeatures).forEach(key => {
         this.multiLevelFeatures[key].currentIndex = -1;
       });
@@ -8187,6 +8419,25 @@ const coreFeatureMethods = {
       if (focused && typeof focused.blur === 'function') {
         focused.blur();
       }
+      this.clearPageEffects();
+      this.refreshSmartContrast();
+      this.clearSystemPreferenceListeners();
+      this.detectSystemPreferences();
+      this.setupMediaQueryListeners();
+      // System defaults may have switched features back on just now.
+      this.syncMenuUI(menu);
+      this.updateViolationBubble(this.axeScanResults);
+    },
+
+  // Takes every option's effect off the page: styles, classes, marks,
+  // inline sizes and colors, and the listeners, observers and elements the
+  // options added. Saved settings are left alone, so Reset saves the empty
+  // state first and destroy() keeps the visitor's choices for next time.
+  clearPageEffects() {
+      this.activeColorFilterKey = null;
+      this.unfilteredBodyBackground = null;
+      // Drops a reading font still waiting for its file.
+      this.readableFontRequest = (this.readableFontRequest || 0) + 1;
       const styleIds = [
         'acc-bold-text',
         'acc-letter-spacing',
@@ -8225,7 +8476,15 @@ const coreFeatureMethods = {
       this.currentTextScaleMultiplier = 1;
       this.textScaleLayout = null;
       this.clearTextScale();
-      this.refreshSmartContrast();
+      this.clearSmartContrast();
+      this.stopSmartContrastWatch();
+      this.smartContrastActive = null;
+      this.clearMediaOverlays();
+      this.clearMaskIcons();
+      if (this.contrastLoadHandler) {
+        window.removeEventListener('load', this.contrastLoadHandler);
+        this.contrastLoadHandler = null;
+      }
       this.enableReadingAid(false);
       this.disableAnnotations();
       this.stopSpeech();
@@ -8234,12 +8493,6 @@ const coreFeatureMethods = {
       this.enableMuteSounds(false);
       this.enableTextMagnifier(false);
       this.enableTooltips(false);
-      this.clearSystemPreferenceListeners();
-      this.detectSystemPreferences();
-      this.setupMediaQueryListeners();
-      // System defaults may have switched features back on just now.
-      this.syncMenuUI(menu);
-      this.updateViolationBubble(this.axeScanResults);
     },
 
 };
@@ -11773,13 +12026,15 @@ const uiMethods = {
       const base = resolveMenuFontBase(this.options?.menuFontUrl);
       if (!base) return;
       try {
-        MENU_FONT_SUBSETS.forEach(({ file, range }) => {
-          document.fonts.add(new FontFace(MENU_FONT_FAMILY, `url("${base}${file}") format("woff2")`, {
+        this.menuFontFaces = MENU_FONT_SUBSETS.map(({ file, range }) => {
+          const face = new FontFace(MENU_FONT_FAMILY, `url("${base}${file}") format("woff2")`, {
             weight: '100 900',
             style: 'normal',
             display: 'swap',
             unicodeRange: range
-          }));
+          });
+          document.fonts.add(face);
+          return face;
         });
         menu.classList.add('acc-menu-inter');
       } catch {
@@ -12465,6 +12720,7 @@ const uiMethods = {
     },
 
   open() {
+      if (this.destroyed) return false;
       const menu = this.ensureMenuCreated();
       if (!menu) return false;
       if (!this.isMenuOpen()) {
@@ -12543,6 +12799,7 @@ const uiMethods = {
   // it is already hidden, or from a host page's "show accessibility
   // options" control.
   showButton() {
+      if (this.destroyed) return;
       this.setLauncherHiddenByVisitor(false);
     },
 
@@ -12656,6 +12913,13 @@ const uiMethods = {
       }
     },
 
+  // Older browsers ignore the signal option. Keep the same handler and
+  // capture setting for explicit removal, including before DOMContentLoaded.
+  addLifecycleListener(target, type, handler, options) {
+    target.addEventListener(type, handler, options);
+    this.lifecycleListeners.push(() => target.removeEventListener(type, handler, options));
+  },
+
   displayWidget(options) {
     try {
       this.applyThemeVariables();
@@ -12735,15 +12999,16 @@ const uiMethods = {
             this.updateViolationBubble({ violations: [] });
           });
           const rerunDevScan = () => {
+            if (this.destroyed) return;
             this.runBackgroundAxeScan({ force: true }).catch(() => {
               this.updateViolationBubble(this.axeScanResults || { violations: [] });
             });
           };
           if (document.readyState === 'complete') {
-            setTimeout(rerunDevScan, 250);
+            this.devScanTimer = setTimeout(rerunDevScan, 250);
           } else {
-            window.addEventListener('load', () => {
-              setTimeout(rerunDevScan, 150);
+            this.addLifecycleListener(window, 'load', () => {
+              this.devScanTimer = setTimeout(rerunDevScan, 150);
             }, { once: true });
           }
         } else if (this.isDevToolsRequested()) {
@@ -12754,21 +13019,21 @@ const uiMethods = {
         const trackInputModality = (event) => {
           this.lastInputWasPointer = event.type === 'pointerdown';
         };
-        document.addEventListener('pointerdown', trackInputModality, { capture: true, passive: true });
-        document.addEventListener('keydown', trackInputModality, { capture: true, passive: true });
+        this.addLifecycleListener(document, 'pointerdown', trackInputModality, { capture: true, passive: true });
+        this.addLifecycleListener(document, 'keydown', trackInputModality, { capture: true, passive: true });
 
         // A click that opens the menu (the skip link, a page button calling
         // open()) reaches the listener below with the menu already open. Capture
         // runs first, so it records whether the menu was open before the click.
         let menuWasOpenAtClickStart = false;
-        document.addEventListener('click', () => {
+        this.addLifecycleListener(document, 'click', () => {
           menuWasOpenAtClickStart = this.isMenuOpen();
         }, { capture: true });
 
         // Add a click handler to the document to blur the toggle button when clicking outside.
         // e.target is retargeted to the shadow host for clicks inside the shadow
         // root, so resolve the real click path via composedPath().
-        document.addEventListener('click', (e) => {
+        this.addLifecycleListener(document, 'click', (e) => {
           const toggleBtn = this.widgetToggleButton;
           const path = typeof e.composedPath === 'function' ? e.composedPath() : [e.target];
           const clickedToggle = toggleBtn ? path.includes(toggleBtn) : false;
@@ -12794,8 +13059,14 @@ const uiMethods = {
 
   startAccessibleWebWidget() {
           try {
+            if (this.destroyed) return;
             if (document.getElementById('acc-widget-host') || document.querySelector('.acc-widget .acc-toggle-btn')) {
               return;
+            }
+            // A widget started after an earlier one was destroyed becomes
+            // the one AccessibleWebWidget.instance points to.
+            if (!this.constructor.instance) {
+              this.constructor.instance = this;
             }
   
             const dataAttributeOptions = this.getDataAttributeOptions();
@@ -12806,6 +13077,7 @@ const uiMethods = {
                 ...dataAttributeOptions
               };
             }
+            this.removeUnwantedCookie();
   
             const baseOptions = { ...this.options };
             // Language priority: the visitor's own pick in the language menu
@@ -12885,6 +13157,91 @@ const uiMethods = {
             console.error('Error in widget launch:', e);
           }
         },
+
+  // Takes the widget off the page as if it had never loaded: the button,
+  // the menu and its panels, every option's effect on the page, and the
+  // listeners, observers, styles and fonts the widget added. The visitor's
+  // saved settings stay, so a widget started later applies them again.
+  // This instance is finished afterwards; start a new one to bring the
+  // widget back.
+  destroy() {
+      if (this.destroyed || typeof document === 'undefined') return;
+      this.destroyed = true;
+      this.lifecycleListeners.forEach(remove => remove());
+      this.lifecycleListeners = [];
+      clearTimeout(this.devScanTimer);
+      try {
+        this.close();
+        this.closeReportPanel();
+      } catch (e) {
+        console.warn('Error closing the widget before destroy:', e);
+      }
+      try {
+        this.clearSystemPreferenceListeners();
+        if (this.shadowHost) this.clearPageEffects();
+        if (this.menuKeyListener) {
+          document.removeEventListener('keydown', this.menuKeyListener, true);
+          this.menuKeyListener = null;
+        }
+        if (this.reportKeyListener) {
+          document.removeEventListener('keydown', this.reportKeyListener, true);
+          this.reportKeyListener = null;
+        }
+        if (this.scrollbarGutterObserver) {
+          this.scrollbarGutterObserver.disconnect();
+          this.scrollbarGutterObserver = null;
+        }
+        if (this.liveRegionTimer) {
+          clearTimeout(this.liveRegionTimer);
+          this.liveRegionTimer = null;
+        }
+
+        [
+          this.shadowHost,
+          this.skipLinkElement,
+          this.liveRegion,
+          this.reportPanel,
+          this.structurePanel
+        ].forEach((element) => {
+          if (element && typeof element.remove === 'function') element.remove();
+        });
+
+        this.removeInjectedStyles();
+        this.clearThemeVariables();
+        if (Array.isArray(this.menuFontFaces) && document.fonts && typeof document.fonts.delete === 'function') {
+          this.menuFontFaces.forEach((face) => document.fonts.delete(face));
+        }
+        this.menuFontFaces = null;
+        this.menuFontRequested = false;
+        this.readableFontsLoaded = new Set();
+
+        this.shadowHost = null;
+        this.widgetRoot = null;
+        this.widgetContainerEl = null;
+        this.widgetToggleButton = null;
+        this.violationBubble = null;
+        this.menuContainer = null;
+        this.activeMenuContainer = null;
+        this.activeMenuToggle = null;
+        this.skipLinkElement = null;
+        this.liveRegion = null;
+        this.reportPanel = null;
+        this.structurePanel = null;
+        this.previousFocus = null;
+        this.reportPreviousFocus = null;
+      } catch (e) {
+        console.error('Error destroying AccessibleWeb Widget:', e);
+      }
+      if (this.constructor.instance === this) {
+        this.constructor.instance = null;
+      }
+      // A second copy of the script installs its own class and carries
+      // this instance over to it (see index.js).
+      const globalClass = typeof window !== 'undefined' ? window.AccessibleWebWidget : null;
+      if (globalClass && globalClass.instance === this) {
+        globalClass.instance = null;
+      }
+    },
 
 };
 
@@ -13009,7 +13366,8 @@ class AccessibleWebWidget {
     this.reportPreviousFocus = null;
     this.reportKeyListener = null;
 
-    // System preference state
+    // Listener cleanup for this instance and for system preferences
+    this.lifecycleListeners = [];
     this.systemPreferenceListeners = [];
     this.systemPreferenceMediaQueries = {};
 
@@ -13220,7 +13578,9 @@ class AccessibleWebWidget {
 
     // Stop Animations media state (paused videos / frozen GIFs)
     this.motionPauseObserver = null;
+    this.motionSweepFrame = null;
     this.frozenGifs = [];
+    this.pendingGifs = new Map();
 
     // Text magnifier state
     this.magnifierElement = null;
@@ -13317,6 +13677,7 @@ class AccessibleWebWidget {
       'backgroundColor',
       'textColor',
       'textColorInverted',
+      'fontFamily',
       'cardBackground',
       'borderColor',
       'focusRingColor',
@@ -13376,7 +13737,9 @@ if (typeof window !== 'undefined') {
   }
 }
 
-if (typeof document !== 'undefined') {
+// A second script must not install another set of styles or a pending
+// auto-start listener behind the live instance.
+if (typeof document !== 'undefined' && !AccessibleWebWidget.instance) {
   const configuredOptions = (
     typeof window !== 'undefined' &&
     window.AccessibleWebWidgetOptions &&
@@ -13396,16 +13759,12 @@ if (typeof document !== 'undefined') {
   /** @type {AccessibleWebWidgetInstance} */
   const widgetInstance = new AccessibleWebWidget(globalAutoInitOptions);
   // Programmatic access for host pages: AccessibleWebWidget.instance.open()
-  // / .close() / .toggle() (pairs with the hideButton option). Never clobber
-  // an instance that a first copy of the script already started — this one's
-  // startAccessibleWebWidget() will see the existing host and no-op.
-  if (!AccessibleWebWidget.instance) {
-    AccessibleWebWidget.instance = widgetInstance;
-  }
+  // / .close() / .toggle() (pairs with the hideButton option).
+  AccessibleWebWidget.instance = widgetInstance;
   if (document.readyState === 'complete' || document.readyState === 'interactive') {
     widgetInstance.startAccessibleWebWidget();
   } else {
-    document.addEventListener('DOMContentLoaded', () => widgetInstance.startAccessibleWebWidget());
+    widgetInstance.addLifecycleListener(document, 'DOMContentLoaded', () => widgetInstance.startAccessibleWebWidget(), { once: true });
   }
 }
 
