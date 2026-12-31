@@ -13,9 +13,9 @@ Playwright smoke coverage for critical behavior.
 - menu open/close, including from the skip link and a page button calling
   `open()`, and closing on a click outside the panel
 - Stop Animations (`features.spec.js`, `unit/stop-animations.test.js`):
-  `::before` spinners and animation delays, Web Animations paused and only
-  those resumed, SVG SMIL, instant smooth scrolling, `transitionend` still
-  firing, videos and GIFs
+  `::before` spinners and animation delays, Web Animations checked at most
+  once per frame, SVG SMIL added or removed later, CSS scroll behavior
+  on the root, `transitionend` still firing, videos and GIFs
 - persistence across reload
 - dev mode report visibility, and the two keys it needs (`devTools` /
   `data-acc-dev-tools` plus `?acc-dev`)

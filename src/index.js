@@ -337,6 +337,7 @@ class AccessibleWebWidget {
 
     // Stop Animations media state (paused videos / frozen GIFs)
     this.motionPauseObserver = null;
+    this.motionSweepFrame = null;
     this.frozenGifs = [];
 
     // Text magnifier state

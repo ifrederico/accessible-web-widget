@@ -123,6 +123,7 @@ test('SVG SMIL animations are paused once and resumed only if Stop Animations pa
   /** @param {boolean} paused */
   const fakeSvg = (paused) => ({
     paused,
+    isConnected: true,
     closest: () => null,
     animationsPaused() { return this.paused; },
     pauseAnimations() { this.paused = true; },

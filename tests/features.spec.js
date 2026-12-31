@@ -405,7 +405,7 @@ test('stop animations pauses Web Animations and resumes only those on off', asyn
   expect(await states()).toEqual(['running', 'paused', null]);
 
   await toggleStopAnimations(page);
-  expect(await states()).toEqual(['paused', 'paused', null]);
+  await expect.poll(states).toEqual(['paused', 'paused', null]);
 
   // Content added while the feature is on is paused through the observer.
   await page.evaluate(() => {
@@ -419,6 +419,58 @@ test('stop animations pauses Web Animations and resumes only those on off', asyn
   await toggleStopAnimations(page);
   // The animation the page paused itself stays paused.
   expect(await states()).toEqual(['running', 'paused', 'running']);
+});
+
+test('stop animations scans once per frame and cancels pending scans when switched off', async ({ page }) => {
+  await page.goto('index.html');
+  const scans = await page.evaluate(async () => {
+    const widget = window.AccessibleWebWidget.instance;
+    const getAnimations = document.getAnimations.bind(document);
+    let count = 0;
+    document.getAnimations = () => {
+      count++;
+      return getAnimations();
+    };
+    const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
+    widget.pauseMotion(true);
+    // Each await lets the observer process a separate mutation batch.
+    for (let i = 0; i < 5; i++) {
+      document.body.appendChild(document.createElement('div'));
+      await Promise.resolve();
+    }
+    await nextFrame();
+    const first = count;
+    document.body.appendChild(document.createElement('div'));
+    await Promise.resolve();
+    await nextFrame();
+    const second = count;
+    document.body.appendChild(document.createElement('div'));
+    await Promise.resolve();
+    widget.pauseMotion(false);
+    await nextFrame();
+    return [first, second, count];
+  });
+  expect(scans).toEqual([1, 2, 2]);
+});
+
+test('stop animations tracks an SVG only while it contains an animation', async ({ page }) => {
+  await page.goto('index.html');
+  const states = await page.evaluate(async () => {
+    const widget = window.AccessibleWebWidget.instance;
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    document.body.appendChild(svg);
+    widget.pauseMotion(true);
+    const state = () => [svg.animationsPaused(), !!widget.pausedSvgRoots?.includes(svg)];
+    const initial = state();
+    const motion = document.createElementNS(svg.namespaceURI, 'animateMotion');
+    svg.appendChild(motion);
+    await Promise.resolve();
+    const animated = state();
+    motion.remove();
+    await Promise.resolve();
+    return [initial, animated, state()];
+  });
+  expect(states).toEqual([[false, false], [true, true], [false, false]]);
 });
 
 test('stop animations pauses SVG SMIL animations', async ({ page }) => {
@@ -446,7 +498,7 @@ test('stop animations pauses SVG SMIL animations', async ({ page }) => {
   expect(await paused()).toBe(false);
 });
 
-test('stop animations makes smooth scrolling instant', async ({ page }) => {
+test('stop animations resets CSS smooth scrolling on the document root', async ({ page }) => {
   await page.goto('index.html');
   await page.evaluate(() => {
     document.documentElement.style.scrollBehavior = 'smooth';

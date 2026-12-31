@@ -57,7 +57,9 @@ Or self-host — just download `dist/accessible-web-widget.min.js` and serve it 
 
 Plus: 54 languages (including RTL Arabic, Hebrew, Persian, and Urdu), persistent settings, system preference detection (`prefers-reduced-motion`, `prefers-contrast`), screen-reader announcements for every toggle, keyboard accessible, and mobile friendly. The widget UI lives in a shadow root, so your site's CSS can't break it and its styles can't leak into your page.
 
-Stop Animations ends CSS animations and transitions (also on `::before`/`::after`, with their delays), turns smooth scrolling off, and pauses videos, animated GIFs and SVG `<animate>` animations. Script animations started with `element.animate()` jump to their end, or are paused when they repeat forever. Switching it off resumes what it paused. A few kinds of motion it cannot stop: anything drawn on a `<canvas>` or moved by a `requestAnimationFrame` or timer loop, animated SVG, WebP or APNG pictures loaded as images, motion inside iframes, and script animations started later on an element already on the page.
+Stop Animations shortens CSS animations and transitions, removes delays on elements and their `::before` and `::after` pseudo-elements, and pauses videos, animated GIFs and inline SVG animations. It resets CSS `scroll-behavior` on the document root. Scripts that explicitly request smooth scrolling, such as `scrollTo({ behavior: 'smooth' })`, can still scroll smoothly.
+
+The widget checks for Web Animations when Stop Animations turns on and when elements are added. Finite animations jump to the end so page code waiting for them can continue. Endless animations pause and resume when the option is switched off. The widget can miss animations started later on existing elements. It cannot stop canvas drawing, timer or `requestAnimationFrame` loops, motion inside iframes, or animated SVG, WebP or APNG files loaded as images.
 
 Platform wrappers for WordPress and Shopify live in [`platforms/`](platforms/).
 
