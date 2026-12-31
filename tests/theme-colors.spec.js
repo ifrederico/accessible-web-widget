@@ -7,6 +7,26 @@ const setOptions = (page, options) => page.addInitScript((opts) => {
   window.AccessibleWebWidgetOptions = opts;
 }, options);
 
+test('language backgrounds keep their fallback outside the color-mix feature query', async ({ page }) => {
+  await page.goto('index.html');
+  const colors = await page.evaluate(() => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(window.AccessibleWebWidget.instance.getWidgetUiStyles());
+    const rules = [...sheet.cssRules];
+    const guarded = rules.filter(rule => rule instanceof CSSSupportsRule && rule.conditionText.includes('color-mix'))
+      .flatMap(rule => [...rule.cssRules]);
+    const background = (list, selector) => list.find(rule => rule.selectorText === selector)?.style.backgroundColor;
+    return ['.acc-lang-summary:hover', '.acc-lang-item.selected'].map(selector => ({
+      fallback: background(rules, selector),
+      supported: background(guarded, selector)
+    }));
+  });
+  expect(colors).toEqual([
+    { fallback: 'rgba(0, 114, 228, 0.06)', supported: expect.stringContaining('color-mix(') },
+    { fallback: 'rgba(0, 114, 228, 0.08)', supported: expect.stringContaining('color-mix(') }
+  ]);
+});
+
 // Turns Line Height on and reads what an option that is on looks like.
 // Colours are read through a canvas, since color-mix() comes back in
 // other colour spaces.

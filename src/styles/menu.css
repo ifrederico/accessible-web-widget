@@ -301,7 +301,6 @@
 
 .acc-lang-summary:hover {
   background-color: rgba(0, 114, 228, 0.06);
-  background-color: color-mix(in srgb, var(--acc-primary-color) 6%, transparent);
 }
 
 .acc-lang-summary:focus {
@@ -419,7 +418,6 @@
    it, and the words do not shift. */
 .acc-lang-item.selected {
   background-color: rgba(0, 114, 228, 0.08);
-  background-color: color-mix(in srgb, var(--acc-primary-color) 8%, transparent);
 }
 
 .acc-lang-item-main {
@@ -1414,6 +1412,14 @@
     --acc-hover-tint-strong: color-mix(in srgb, var(--acc-hover-color) 54%, var(--acc-card-bg));
     --acc-muted-text: color-mix(in srgb, var(--acc-text-color) 72%, var(--acc-card-bg));
     --acc-muted-edge: color-mix(in srgb, var(--acc-text-color) 55%, var(--acc-card-bg));
+  }
+
+  .acc-lang-summary:hover {
+    background-color: color-mix(in srgb, var(--acc-primary-color) 6%, transparent);
+  }
+
+  .acc-lang-item.selected {
+    background-color: color-mix(in srgb, var(--acc-primary-color) 8%, transparent);
   }
 
   .acc-btn.acc-selected .acc-progress-dot:not(.active) {
