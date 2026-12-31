@@ -946,6 +946,8 @@ test('reset shows how many options are on and is disabled when none are', async 
   await expect(reset).toBeDisabled();
   await expect(count).toBeHidden();
   await expect(reset).toHaveAccessibleName('Reset settings');
+  // Inter loads on first open. Measure both states with the same font.
+  await page.evaluate(() => document.fonts.ready);
   const labelLeft = async () => (await reset.locator('.acc-label').boundingBox()).x;
   const labelLeftBefore = await labelLeft();
 
