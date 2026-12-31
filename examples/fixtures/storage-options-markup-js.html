@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AccessibleWeb Widget Storage Options Markup JS Fixture</title>
+</head>
+<body>
+  <main>
+    <h1>Storage Options Markup JS Fixture</h1>
+    <p>This page is used by smoke tests to check that page markup cannot override the storage options set in JavaScript.</p>
+    <div data-acc-cookie-fallback="true" data-acc-save-after-choice="false"></div>
+  </main>
+
+  <script>
+    window.AccessibleWebWidgetOptions = { cookieFallback: false, saveAfterChoice: true };
+  </script>
+  <script src="../../dist/accessible-web-widget.js"></script>
+</body>
+</html>

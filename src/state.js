@@ -3,17 +3,6 @@
 /** @type {{ [methodName: string]: (this: AccessibleWebWidget, ...args: any[]) => any }} */
 export const stateMethods = {
 
-  storageAvailable() {
-      try {
-        const test = '__test__';
-        localStorage.setItem(test, test);
-        localStorage.removeItem(test);
-        return true;
-      } catch {
-        return false;
-      }
-    },
-
   fetchCookie(name) {
       const cookieName = name + "=";
       try {
@@ -144,7 +133,8 @@ export const stateMethods = {
       const options = {};
       if (typeof document === 'undefined') return options;
   
-      const attributes = ['lang', 'position', 'offset', 'size', 'icon', 'nonce', 'hide-button', 'dev-tools'];
+      const attributes = ['lang', 'position', 'offset', 'size', 'icon', 'nonce', 'hide-button', 'dev-tools', 'save-after-choice', 'cookie-fallback'];
+      const scriptOnlyAttributes = ['dev-tools', 'save-after-choice', 'cookie-fallback'];
   
       const assignValue = (key, value) => {
         if (value === null || typeof value === 'undefined') return;
@@ -189,6 +179,14 @@ export const stateMethods = {
             options.devTools = String(value).trim().toLowerCase() !== 'false';
             break;
           }
+          case 'save-after-choice': {
+            options.saveAfterChoice = String(value).trim().toLowerCase() !== 'false';
+            break;
+          }
+          case 'cookie-fallback': {
+            options.cookieFallback = String(value).trim().toLowerCase() !== 'false';
+            break;
+          }
           default:
             break;
         }
@@ -207,7 +205,7 @@ export const stateMethods = {
       if (document.currentScript) {
         scriptCandidates.push(document.currentScript);
       }
-      document.querySelectorAll('script[data-acc-lang],script[data-acc-position],script[data-acc-offset],script[data-acc-size],script[data-acc-icon],script[data-acc-nonce],script[data-acc-hide-button],script[data-acc-dev-tools]').forEach(script => {
+      document.querySelectorAll('script[data-acc-lang],script[data-acc-position],script[data-acc-offset],script[data-acc-size],script[data-acc-icon],script[data-acc-nonce],script[data-acc-hide-button],script[data-acc-dev-tools],script[data-acc-save-after-choice],script[data-acc-cookie-fallback]').forEach(script => {
         if (!scriptCandidates.includes(script)) {
           scriptCandidates.push(script);
         }
@@ -215,8 +213,10 @@ export const stateMethods = {
       scriptCandidates.forEach(inspectElement);
   
       attributes.forEach(key => {
-        // The dev tools key only counts on a script tag, never on page markup.
-        if (key === 'dev-tools') return;
+        // These keys only count on a script tag, never on page markup, so
+        // content on the page can't turn dev tools on or the privacy
+        // settings off.
+        if (scriptOnlyAttributes.includes(key)) return;
         if (options[key] !== undefined) return;
         const el = document.querySelector(`[data-acc-${key}]`);
         if (el) {
@@ -326,15 +326,40 @@ export const stateMethods = {
 
   saveConfig(newConfig) {
       this.widgetConfig = { ...this.widgetConfig, ...newConfig };
-      if (this.storageAvailable()) {
-        try {
-          localStorage.setItem(this.cookieKey, JSON.stringify(this.widgetConfig));
-        } catch {
-          this.storeCookie(this.cookieKey, JSON.stringify(this.widgetConfig), 365);
-        }
-      } else {
-        this.storeCookie(this.cookieKey, JSON.stringify(this.widgetConfig), 365);
+      if (this.options?.saveAfterChoice === true && !this.hasVisitorChoices(this.widgetConfig)) {
+        this.removeSavedConfig();
+        return;
       }
+      const value = JSON.stringify(this.widgetConfig);
+      try {
+        localStorage.setItem(this.cookieKey, value);
+        return;
+      } catch {
+        // Blocked or full: fall back to the cookie below if allowed.
+      }
+      if (!this.usesCookieFallback()) return;
+      this.storeCookie(this.cookieKey, value, 365);
+      // localStorage is read first on the next load, so a copy it still
+      // holds from before would win over the value just put in the cookie.
+      // Once the cookie has the new value, remove that copy; removing works
+      // even when the quota is full. Without the cookie it stays, since it
+      // is then the only saved copy of the visitor's settings.
+      if (this.fetchCookie(this.cookieKey) === value) {
+        try {
+          localStorage.removeItem(this.cookieKey);
+        } catch {
+          // Blocked: nothing is saved in it.
+        }
+      }
+    },
+
+  removeSavedConfig() {
+      try {
+        window.localStorage.removeItem(this.cookieKey);
+      } catch {
+        // Storage is blocked, so nothing is saved in it.
+      }
+      this.removeSavedCookie();
     },
 
   retrieveState(key) {
@@ -356,16 +381,50 @@ export const stateMethods = {
     },
 
   fetchSavedConfig() {
-      if (this.storageAvailable()) {
-        try {
-          const stored = localStorage.getItem(this.cookieKey);
-          if (stored) return stored;
-        } catch (e) {
-          console.warn('localStorage failed, falling back to cookies:', e);
-        }
+      // A full store is still readable. Probing it with a write would
+      // hide earlier choices and could overwrite them during startup.
+      try {
+        const stored = localStorage.getItem(this.cookieKey);
+        if (stored) return stored;
+      } catch {
+        // Access blocked: try the cookie below if allowed.
       }
-      const cookieVal = this.fetchCookie(this.cookieKey);
-      return cookieVal && cookieVal !== "" ? cookieVal : "{}";
+      return this.usesCookieFallback() ? this.fetchCookie(this.cookieKey) : "{}";
+    },
+
+  usesCookieFallback() {
+      return this.options?.cookieFallback !== false;
+    },
+
+  // Expires the settings cookie, writing nothing when there is none.
+  removeSavedCookie() {
+      try {
+        const prefix = this.cookieKey + "=";
+        if (!document.cookie.split(';').some(c => c.trim().startsWith(prefix))) return;
+      } catch {
+        return;
+      }
+      this.storeCookie(this.cookieKey, "", -1);
+    },
+
+  // With cookieFallback: false, a cookie from earlier visits is removed.
+  removeUnwantedCookie() {
+      if (!this.usesCookieFallback()) this.removeSavedCookie();
+    },
+
+  // With saveAfterChoice, nothing is saved until the visitor has chosen
+  // something. The language and the system preferences are worked out again on
+  // every page, so they don't count, and a visit where nothing was changed
+  // leaves nothing behind.
+  hasVisitorChoices(config) {
+      const systemDefaults = config.systemDefaults || {};
+      const chosenStates = Object.keys(config.states || {})
+        .filter((key) => !Object.prototype.hasOwnProperty.call(systemDefaults, key));
+      return chosenStates.length > 0 ||
+        config.langUserSelected === true ||
+        Boolean(config.launcherSide) ||
+        Number(config.launcherHiddenUntil) > 0 ||
+        Object.keys(config.profileSnapshots || {}).length > 0;
     },
 
 

@@ -12,7 +12,12 @@ Playwright smoke coverage for critical behavior.
 - global constructor availability
 - menu open/close, including from the skip link and a page button calling
   `open()`, and closing on a click outside the panel
-- persistence across reload
+- persistence across reload; `cookieFallback: false` and `saveAfterChoice`
+  (via their data attributes, including no storage write before a choice),
+  and the cookie fallback without them, each where localStorage refuses
+  writes and where any access to it is blocked; page markup can't override
+  the two options. Saved choices survive startup and reload when
+  localStorage is readable but full, including with the default options.
 - dev mode report visibility, and the two keys it needs (`devTools` /
   `data-acc-dev-tools` plus `?acc-dev`)
 - data-attribute position/offset/size behavior
