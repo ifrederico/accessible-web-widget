@@ -75,6 +75,16 @@ Everything below is optional. The widget works with zero config.
 
 Language resolves in this order: the visitor's own pick in the widget menu → `data-acc-lang` / `options.lang` → the page's `<html lang>` → the browser language → English.
 
+### Colors for selected options
+
+Selected options use `primaryColor` by default. For a light brand color, set `activeColor` to a darker color for labels, icons and step dots on the card. For example, set this before loading the script.
+
+```js
+window.AccessibleWebWidgetOptions = {
+  theme: { primaryColor: '#f6d44a', textColorInverted: '#2e2419', activeColor: '#6b5200' }
+};
+```
+
 ### Hide the button, open the panel from your own UI
 
 If you already have a toolbar or footer link for accessibility, hide the floating button and drive the panel yourself:
