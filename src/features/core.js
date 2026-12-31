@@ -4,6 +4,7 @@ import { READABLE_FONT_FACES } from '../constants/remote-defaults.js';
 
 const SYSTEM_PREFERS_REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 const SYSTEM_PREFERS_CONTRAST = '(prefers-contrast: more)';
+const SMIL_ANIMATIONS = 'animate, animateMotion, animateTransform, animateColor, set';
 
 /** @type {{ [methodName: string]: (this: AccessibleWebWidget, ...args: any[]) => any }} */
 export const coreFeatureMethods = {
@@ -547,17 +548,39 @@ export const coreFeatureMethods = {
       });
     },
 
+  /**
+   * Stop Animations. CSS ends keyframe animations at once (on their last
+   * frame) and makes transitions near-instant, on elements and on their
+   * ::before/::after boxes, and resets CSS scroll-behavior on the root. Script
+   * animations (Web Animations) are finished or, when endless, paused;
+   * SVG SMIL, videos and GIFs are paused in the DOM. canvas and
+   * requestAnimationFrame loops cannot be stopped.
+   * @param {boolean} [enable]
+   * @returns {void}
+   */
   pauseMotion(enable = false) {
+    const all = 'html.acc-pause-motion *';
     const config = {
       id: "pause-motion",
-      selector: "html",
-      childrenSelector: ['*'],
-      styles: { 'transition': 'none', 'animation-fill-mode': 'forwards', 'animation-iteration-count': '1', 'animation-duration': '.01s' }
+      // A 1ms transition, not "transition: none": the end state comes at
+      // once, but transitionend still fires for page code waiting on it.
+      css: `
+        ${all}, ${all}::before, ${all}::after {
+          transition-duration: .001s !important;
+          transition-delay: 0s !important;
+          animation-duration: .01s !important;
+          animation-delay: 0s !important;
+          animation-iteration-count: 1 !important;
+          animation-fill-mode: forwards !important;
+        }
+        html.acc-pause-motion { scroll-behavior: auto !important; }
+      `
     };
     this.applyToolStyle({ ...config, enable });
-    // CSS only stops transitions and keyframe animations; videos and
-    // animated GIFs need DOM work. The Seizure Safe profile bundles this
-    // feature, so flashing media has to actually stop.
+    // CSS only reaches transitions and keyframe animations; videos,
+    // animated GIFs, Web Animations and SVG SMIL need DOM work. The
+    // Seizure Safe profile bundles this feature, so flashing media has to
+    // actually stop.
     this.setMediaMotionPaused(!!enable);
   },
 
@@ -637,32 +660,153 @@ export const coreFeatureMethods = {
     this.frozenGifs = [];
   },
 
+  /**
+   * Pauses the videos, animated GIFs and SVG SMIL animations in a subtree.
+   * @param {Document | Element} root
+   * @returns {void}
+   */
   applyMotionPauseToMedia(root) {
     if (!root || typeof root.querySelectorAll !== 'function') return;
     if (root instanceof Element) {
       if (root.matches?.('video')) this.pauseVideoElement(root);
       if (root.matches?.('img')) this.freezeGifImage(root);
+      if (root.matches(SMIL_ANIMATIONS)) this.pauseSvgAnimations(root.ownerSVGElement);
     }
     root.querySelectorAll('video').forEach((video) => this.pauseVideoElement(video));
     root.querySelectorAll('img').forEach((img) => this.freezeGifImage(img));
+    // Start at the animation, so static icons are skipped and adding an
+    // animation inside an existing SVG also pauses its timeline.
+    root.querySelectorAll(SMIL_ANIMATIONS).forEach((node) => this.pauseSvgAnimations(node.ownerSVGElement));
   },
 
+  /**
+   * Pauses the SMIL animations (<animate> etc.) of one <svg>, unless the
+   * page paused them itself, and remembers it so they can be resumed.
+   * @param {Element} svg
+   * @returns {void}
+   */
+  pauseSvgAnimations(svg) {
+    if (typeof svg?.pauseAnimations !== 'function') return;
+    if (!svg.isConnected || svg.closest('.acc-container')) return;
+    try {
+      if (svg.animationsPaused()) return;
+      svg.pauseAnimations();
+      this.pausedSvgRoots = this.pausedSvgRoots || [];
+      this.pausedSvgRoots.push(svg);
+    } catch {
+      // Leave the SVG animating rather than break it.
+    }
+  },
+
+  // Several mutation callbacks and feature updates can share one frame.
+  // Only request a frame when something has changed.
+  scheduleAnimationSweep() {
+    if (this.motionSweepFrame != null || typeof document.getAnimations !== 'function') return;
+    this.motionSweepFrame = requestAnimationFrame(() => {
+      this.motionSweepFrame = null;
+      this.pauseWebAnimations();
+    });
+  },
+
+  /**
+   * Stops the running animations that scripts started with
+   * element.animate() and the like, as the stylesheet does with CSS ones:
+   * one with an end jumps to it, so `finished` and `onfinish` still come
+   * for page code waiting on them; an endless one is paused, since it
+   * cannot finish. CSS animations and transitions are left to the
+   * stylesheet, and the widget's own UI is left alone.
+   * @returns {void}
+   */
+  pauseWebAnimations() {
+    if (typeof document === 'undefined' || typeof document.getAnimations !== 'function') return;
+    const isCss = (animation) =>
+      (typeof CSSAnimation === 'function' && animation instanceof CSSAnimation) ||
+      (typeof CSSTransition === 'function' && animation instanceof CSSTransition);
+    this.pausedWebAnimations = this.pausedWebAnimations || [];
+    document.getAnimations().forEach((animation) => {
+      if (isCss(animation) || animation.playState !== 'running') return;
+      const target = animation.effect?.target;
+      if (target?.closest?.('.acc-container, .acc-rg-container, #acc-widget-host')) return;
+      if (target?.getRootNode?.()?.host?.id === 'acc-widget-host') return;
+      const endTime = animation.effect?.getComputedTiming?.().endTime;
+      try {
+        if (Number.isFinite(endTime)) {
+          animation.finish();
+        } else {
+          animation.pause();
+          this.pausedWebAnimations.push(animation);
+        }
+      } catch {
+        // An animation that cannot finish or pause keeps running.
+      }
+    });
+  },
+
+  /**
+   * Resumes exactly the Web Animations and SVG roots Stop Animations
+   * paused; anything the page paused, cancelled or finished meanwhile
+   * stays as it is.
+   * @returns {void}
+   */
+  resumeScriptedAnimations() {
+    (this.pausedWebAnimations || []).forEach((animation) => {
+      if (animation.playState !== 'paused') return;
+      try {
+        animation.play();
+      } catch {
+        // Ignore animations that can no longer play.
+      }
+    });
+    this.pausedWebAnimations = [];
+    (this.pausedSvgRoots || []).forEach((svg) => {
+      try {
+        svg.unpauseAnimations();
+      } catch {
+        // Ignore SVGs that were removed or replaced.
+      }
+    });
+    this.pausedSvgRoots = [];
+  },
+
+  /**
+   * Turns the DOM side of Stop Animations on or off: videos, GIFs, Web
+   * Animations and SVG SMIL, now and in content added later.
+   * @param {boolean} enable
+   * @returns {void}
+   */
   setMediaMotionPaused(enable) {
     if (typeof document === 'undefined') return;
     if (enable) {
       this.applyMotionPauseToMedia(document);
+      this.scheduleAnimationSweep();
       if (!this.motionPauseObserver && document.body && typeof MutationObserver === 'function') {
         this.motionPauseObserver = new MutationObserver((mutations) => {
+          let added = false;
+          let removed = false;
           mutations.forEach((mutation) => {
+            if (mutation.removedNodes.length) removed = true;
             mutation.addedNodes.forEach((node) => {
               if (!(node instanceof Element)) return;
+              added = true;
               this.applyMotionPauseToMedia(node);
             });
           });
+          if (added) this.scheduleAnimationSweep();
+          if (removed && this.pausedSvgRoots?.length) {
+            this.pausedSvgRoots = this.pausedSvgRoots.filter((svg) => {
+              if (svg.isConnected && svg.querySelector(SMIL_ANIMATIONS)) return true;
+              svg.unpauseAnimations();
+              return false;
+            });
+          }
         });
         this.motionPauseObserver.observe(document.body, { childList: true, subtree: true });
       }
     } else {
+      if (this.motionSweepFrame != null) {
+        cancelAnimationFrame(this.motionSweepFrame);
+        this.motionSweepFrame = null;
+      }
       if (this.motionPauseObserver) {
         this.motionPauseObserver.disconnect();
         this.motionPauseObserver = null;
@@ -681,6 +825,7 @@ export const coreFeatureMethods = {
         }
       });
       this.unfreezeGifImages();
+      this.resumeScriptedAnimations();
     }
   },
 

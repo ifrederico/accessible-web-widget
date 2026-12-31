@@ -58,3 +58,7 @@ Playwright smoke coverage for critical behavior.
 - options used together (`combinations.spec.js`): tiles that touch the same
   text in either order and after a reload, profiles on top of tiles, and page
   options that must not change the widget's own menu and dialogs
+- Stop Animations (`features.spec.js`, `unit/stop-animations.test.js`):
+  `::before` spinners and animation delays, Web Animations checked at most
+  once per frame, SVG SMIL added or removed later, CSS scroll behavior
+  on the root, `transitionend` still firing, videos and GIFs
