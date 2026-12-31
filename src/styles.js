@@ -58,6 +58,9 @@ export const styleMethods = {
 
   injectStyle(id, css, { forceElement = false } = {}) {
     if (!css || typeof document === 'undefined') return;
+    // Every id the widget has put on the page, for destroy().
+    if (!this.injectedStyleIds) this.injectedStyleIds = new Set();
+    this.injectedStyleIds.add(id);
     try {
       if (!forceElement && this.canUseAdoptedStyleSheets()) {
         let sheet = this.adoptedSheets.get(id);
@@ -200,9 +203,31 @@ export const styleMethods = {
       '--acc-button-size': this.widgetTheme.buttonSize
     };
 
+    const style = document.documentElement.style;
+    if (!this.originalThemeVariables) this.originalThemeVariables = new Map();
     Object.entries(vars).forEach(([key, value]) => {
-      document.documentElement.style.setProperty(key, value);
+      if (!this.originalThemeVariables.has(key)) {
+        this.originalThemeVariables.set(key, [style.getPropertyValue(key), style.getPropertyPriority(key)]);
+      }
+      style.setProperty(key, value);
     });
+  },
+
+  // Restore only the properties we touched, including any inline values
+  // the host page had before the widget started.
+  clearThemeVariables() {
+    if (!this.originalThemeVariables || typeof document === 'undefined') return;
+    const style = document.documentElement.style;
+    this.originalThemeVariables.forEach(([value, priority], key) => style.setProperty(key, value, priority));
+    this.originalThemeVariables.clear();
+  },
+
+  // Removes every stylesheet injectStyle() added to the document.
+  removeInjectedStyles() {
+    if (!this.injectedStyleIds) return;
+    this.injectedStyleIds.forEach((id) => this.removeStyle(id));
+    this.injectedStyleIds.clear();
+    this.staticStylesRegistered = false;
   },
 
   registerStaticStyles() {

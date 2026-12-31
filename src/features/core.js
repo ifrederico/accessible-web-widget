@@ -585,12 +585,16 @@ export const coreFeatureMethods = {
     const src = img.currentSrc || img.src || '';
     if (!/\.gif($|[?#])/i.test(src) && !/^data:image\/gif/i.test(src)) return;
     if (!img.complete || !img.naturalWidth) {
-      if (img.getAttribute('data-acc-gif-pending')) return;
-      img.setAttribute('data-acc-gif-pending', 'true');
-      img.addEventListener('load', () => {
-        img.removeAttribute('data-acc-gif-pending');
-        if (this.isMotionPauseActive()) this.freezeGifImage(img);
-      }, { once: true });
+      if (this.pendingGifs.has(img)) return;
+      const finish = (event) => {
+        img.removeEventListener('load', finish);
+        img.removeEventListener('error', finish);
+        this.pendingGifs.delete(img);
+        if (event?.type === 'load' && this.isMotionPauseActive()) this.freezeGifImage(img);
+      };
+      this.pendingGifs.set(img, finish);
+      img.addEventListener('load', finish);
+      img.addEventListener('error', finish);
       return;
     }
     try {
@@ -622,6 +626,7 @@ export const coreFeatureMethods = {
   },
 
   unfreezeGifImages() {
+    this.pendingGifs.forEach(finish => finish());
     (this.frozenGifs || []).forEach(({ img, canvas, inlineDisplay }) => {
       if (canvas) canvas.remove();
       if (img) {
@@ -1293,10 +1298,6 @@ export const coreFeatureMethods = {
 
   resetEnhancements() {
       this.saveConfig({ states: {}, systemDefaults: {}, profileSnapshots: {} });
-      this.activeColorFilterKey = null;
-      this.unfilteredBodyBackground = null;
-      // Drops a reading font still waiting for its file.
-      this.readableFontRequest = (this.readableFontRequest || 0) + 1;
       Object.keys(this.multiLevelFeatures).forEach(key => {
         this.multiLevelFeatures[key].currentIndex = -1;
       });
@@ -1317,6 +1318,25 @@ export const coreFeatureMethods = {
       if (focused && typeof focused.blur === 'function') {
         focused.blur();
       }
+      this.clearPageEffects();
+      this.refreshSmartContrast();
+      this.clearSystemPreferenceListeners();
+      this.detectSystemPreferences();
+      this.setupMediaQueryListeners();
+      // System defaults may have switched features back on just now.
+      this.syncMenuUI(menu);
+      this.updateViolationBubble(this.axeScanResults);
+    },
+
+  // Takes every option's effect off the page: styles, classes, marks,
+  // inline sizes and colors, and the listeners, observers and elements the
+  // options added. Saved settings are left alone, so Reset saves the empty
+  // state first and destroy() keeps the visitor's choices for next time.
+  clearPageEffects() {
+      this.activeColorFilterKey = null;
+      this.unfilteredBodyBackground = null;
+      // Drops a reading font still waiting for its file.
+      this.readableFontRequest = (this.readableFontRequest || 0) + 1;
       const styleIds = [
         'acc-bold-text',
         'acc-letter-spacing',
@@ -1355,7 +1375,15 @@ export const coreFeatureMethods = {
       this.currentTextScaleMultiplier = 1;
       this.textScaleLayout = null;
       this.clearTextScale();
-      this.refreshSmartContrast();
+      this.clearSmartContrast();
+      this.stopSmartContrastWatch();
+      this.smartContrastActive = null;
+      this.clearMediaOverlays();
+      this.clearMaskIcons();
+      if (this.contrastLoadHandler) {
+        window.removeEventListener('load', this.contrastLoadHandler);
+        this.contrastLoadHandler = null;
+      }
       this.enableReadingAid(false);
       this.disableAnnotations();
       this.stopSpeech();
@@ -1364,12 +1392,6 @@ export const coreFeatureMethods = {
       this.enableMuteSounds(false);
       this.enableTextMagnifier(false);
       this.enableTooltips(false);
-      this.clearSystemPreferenceListeners();
-      this.detectSystemPreferences();
-      this.setupMediaQueryListeners();
-      // System defaults may have switched features back on just now.
-      this.syncMenuUI(menu);
-      this.updateViolationBubble(this.axeScanResults);
     },
 
 };

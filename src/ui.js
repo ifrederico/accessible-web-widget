@@ -351,13 +351,15 @@ export const uiMethods = {
       const base = resolveMenuFontBase(this.options?.menuFontUrl);
       if (!base) return;
       try {
-        MENU_FONT_SUBSETS.forEach(({ file, range }) => {
-          document.fonts.add(new FontFace(MENU_FONT_FAMILY, `url("${base}${file}") format("woff2")`, {
+        this.menuFontFaces = MENU_FONT_SUBSETS.map(({ file, range }) => {
+          const face = new FontFace(MENU_FONT_FAMILY, `url("${base}${file}") format("woff2")`, {
             weight: '100 900',
             style: 'normal',
             display: 'swap',
             unicodeRange: range
-          }));
+          });
+          document.fonts.add(face);
+          return face;
         });
         menu.classList.add('acc-menu-inter');
       } catch {
@@ -1043,6 +1045,7 @@ export const uiMethods = {
     },
 
   open() {
+      if (this.destroyed) return false;
       const menu = this.ensureMenuCreated();
       if (!menu) return false;
       if (!this.isMenuOpen()) {
@@ -1121,6 +1124,7 @@ export const uiMethods = {
   // it is already hidden, or from a host page's "show accessibility
   // options" control.
   showButton() {
+      if (this.destroyed) return;
       this.setLauncherHiddenByVisitor(false);
     },
 
@@ -1234,6 +1238,13 @@ export const uiMethods = {
       }
     },
 
+  // Older browsers ignore the signal option. Keep the same handler and
+  // capture setting for explicit removal, including before DOMContentLoaded.
+  addLifecycleListener(target, type, handler, options) {
+    target.addEventListener(type, handler, options);
+    this.lifecycleListeners.push(() => target.removeEventListener(type, handler, options));
+  },
+
   displayWidget(options) {
     try {
       this.applyThemeVariables();
@@ -1313,15 +1324,16 @@ export const uiMethods = {
             this.updateViolationBubble({ violations: [] });
           });
           const rerunDevScan = () => {
+            if (this.destroyed) return;
             this.runBackgroundAxeScan({ force: true }).catch(() => {
               this.updateViolationBubble(this.axeScanResults || { violations: [] });
             });
           };
           if (document.readyState === 'complete') {
-            setTimeout(rerunDevScan, 250);
+            this.devScanTimer = setTimeout(rerunDevScan, 250);
           } else {
-            window.addEventListener('load', () => {
-              setTimeout(rerunDevScan, 150);
+            this.addLifecycleListener(window, 'load', () => {
+              this.devScanTimer = setTimeout(rerunDevScan, 150);
             }, { once: true });
           }
         } else if (this.isDevToolsRequested()) {
@@ -1332,21 +1344,21 @@ export const uiMethods = {
         const trackInputModality = (event) => {
           this.lastInputWasPointer = event.type === 'pointerdown';
         };
-        document.addEventListener('pointerdown', trackInputModality, { capture: true, passive: true });
-        document.addEventListener('keydown', trackInputModality, { capture: true, passive: true });
+        this.addLifecycleListener(document, 'pointerdown', trackInputModality, { capture: true, passive: true });
+        this.addLifecycleListener(document, 'keydown', trackInputModality, { capture: true, passive: true });
 
         // A click that opens the menu (the skip link, a page button calling
         // open()) reaches the listener below with the menu already open. Capture
         // runs first, so it records whether the menu was open before the click.
         let menuWasOpenAtClickStart = false;
-        document.addEventListener('click', () => {
+        this.addLifecycleListener(document, 'click', () => {
           menuWasOpenAtClickStart = this.isMenuOpen();
         }, { capture: true });
 
         // Add a click handler to the document to blur the toggle button when clicking outside.
         // e.target is retargeted to the shadow host for clicks inside the shadow
         // root, so resolve the real click path via composedPath().
-        document.addEventListener('click', (e) => {
+        this.addLifecycleListener(document, 'click', (e) => {
           const toggleBtn = this.widgetToggleButton;
           const path = typeof e.composedPath === 'function' ? e.composedPath() : [e.target];
           const clickedToggle = toggleBtn ? path.includes(toggleBtn) : false;
@@ -1372,8 +1384,14 @@ export const uiMethods = {
 
   startAccessibleWebWidget() {
           try {
+            if (this.destroyed) return;
             if (document.getElementById('acc-widget-host') || document.querySelector('.acc-widget .acc-toggle-btn')) {
               return;
+            }
+            // A widget started after an earlier one was destroyed becomes
+            // the one AccessibleWebWidget.instance points to.
+            if (!this.constructor.instance) {
+              this.constructor.instance = this;
             }
   
             const dataAttributeOptions = this.getDataAttributeOptions();
@@ -1463,5 +1481,90 @@ export const uiMethods = {
             console.error('Error in widget launch:', e);
           }
         },
+
+  // Takes the widget off the page as if it had never loaded: the button,
+  // the menu and its panels, every option's effect on the page, and the
+  // listeners, observers, styles and fonts the widget added. The visitor's
+  // saved settings stay, so a widget started later applies them again.
+  // This instance is finished afterwards; start a new one to bring the
+  // widget back.
+  destroy() {
+      if (this.destroyed || typeof document === 'undefined') return;
+      this.destroyed = true;
+      this.lifecycleListeners.forEach(remove => remove());
+      this.lifecycleListeners = [];
+      clearTimeout(this.devScanTimer);
+      try {
+        this.close();
+        this.closeReportPanel();
+      } catch (e) {
+        console.warn('Error closing the widget before destroy:', e);
+      }
+      try {
+        this.clearSystemPreferenceListeners();
+        if (this.shadowHost) this.clearPageEffects();
+        if (this.menuKeyListener) {
+          document.removeEventListener('keydown', this.menuKeyListener, true);
+          this.menuKeyListener = null;
+        }
+        if (this.reportKeyListener) {
+          document.removeEventListener('keydown', this.reportKeyListener, true);
+          this.reportKeyListener = null;
+        }
+        if (this.scrollbarGutterObserver) {
+          this.scrollbarGutterObserver.disconnect();
+          this.scrollbarGutterObserver = null;
+        }
+        if (this.liveRegionTimer) {
+          clearTimeout(this.liveRegionTimer);
+          this.liveRegionTimer = null;
+        }
+
+        [
+          this.shadowHost,
+          this.skipLinkElement,
+          this.liveRegion,
+          this.reportPanel,
+          this.structurePanel
+        ].forEach((element) => {
+          if (element && typeof element.remove === 'function') element.remove();
+        });
+
+        this.removeInjectedStyles();
+        this.clearThemeVariables();
+        if (Array.isArray(this.menuFontFaces) && document.fonts && typeof document.fonts.delete === 'function') {
+          this.menuFontFaces.forEach((face) => document.fonts.delete(face));
+        }
+        this.menuFontFaces = null;
+        this.menuFontRequested = false;
+        this.readableFontsLoaded = new Set();
+
+        this.shadowHost = null;
+        this.widgetRoot = null;
+        this.widgetContainerEl = null;
+        this.widgetToggleButton = null;
+        this.violationBubble = null;
+        this.menuContainer = null;
+        this.activeMenuContainer = null;
+        this.activeMenuToggle = null;
+        this.skipLinkElement = null;
+        this.liveRegion = null;
+        this.reportPanel = null;
+        this.structurePanel = null;
+        this.previousFocus = null;
+        this.reportPreviousFocus = null;
+      } catch (e) {
+        console.error('Error destroying AccessibleWeb Widget:', e);
+      }
+      if (this.constructor.instance === this) {
+        this.constructor.instance = null;
+      }
+      // A second copy of the script installs its own class and carries
+      // this instance over to it (see index.js).
+      const globalClass = typeof window !== 'undefined' ? window.AccessibleWebWidget : null;
+      if (globalClass && globalClass.instance === this) {
+        globalClass.instance = null;
+      }
+    },
 
 };
