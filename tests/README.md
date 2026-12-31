@@ -12,10 +12,6 @@ Playwright smoke coverage for critical behavior.
 - global constructor availability
 - menu open/close, including from the skip link and a page button calling
   `open()`, and closing on a click outside the panel
-- Stop Animations (`features.spec.js`, `unit/stop-animations.test.js`):
-  `::before` spinners and animation delays, Web Animations checked at most
-  once per frame, SVG SMIL added or removed later, CSS scroll behavior
-  on the root, `transitionend` still firing, videos and GIFs
 - persistence across reload
 - dev mode report visibility, and the two keys it needs (`devTools` /
   `data-acc-dev-tools` plus `?acc-dev`)
@@ -34,3 +30,7 @@ Playwright smoke coverage for critical behavior.
 - options used together (`combinations.spec.js`): tiles that touch the same
   text in either order and after a reload, profiles on top of tiles, and page
   options that must not change the widget's own menu and dialogs
+- Stop Animations (`features.spec.js`, `unit/stop-animations.test.js`):
+  `::before` spinners and animation delays, Web Animations checked at most
+  once per frame, SVG SMIL added or removed later, CSS scroll behavior
+  on the root, `transitionend` still firing, videos and GIFs
