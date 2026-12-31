@@ -1673,6 +1673,243 @@ test('text-to-speech uses configured native voice and has no control bar', async
   await expect(page.locator('.acc-tts-bar')).toHaveCount(0);
 });
 
+// Mocks speechSynthesis with the given voices and records what is spoken.
+// window.__voices can be replaced later to model voices that load late, and
+// window.__loadVoices(voices) also fires voiceschanged, as browsers do.
+const mockVoices = (page, voices, options = { ttsLocalVoicesOnly: true }) => page.addInitScript(({ initialVoices, widgetOptions }) => {
+  window.__voices = initialVoices;
+  window.__spoken = [];
+  window.AccessibleWebWidgetOptions = widgetOptions;
+  const listeners = new Set();
+  window.__loadVoices = (loaded) => {
+    window.__voices = loaded;
+    listeners.forEach((listener) => listener());
+  };
+  const synth = {
+    speaking: false,
+    paused: false,
+    addEventListener: (type, listener) => { if (type === 'voiceschanged') listeners.add(listener); },
+    removeEventListener: (type, listener) => { listeners.delete(listener); },
+    getVoices: () => window.__voices,
+    speak: (utterance) => {
+      window.__spoken.push({ text: utterance.text, voice: utterance.voice?.name || '' });
+      setTimeout(() => utterance.onend?.(), 0);
+    },
+    cancel: () => {},
+    pause: () => {},
+    resume: () => {}
+  };
+  Object.defineProperty(window, 'speechSynthesis', { configurable: true, get: () => synth });
+  Object.defineProperty(window, 'SpeechSynthesisUtterance', {
+    configurable: true,
+    writable: true,
+    value: class { constructor(text) { this.text = text; this.voice = null; } }
+  });
+}, { initialVoices: voices, widgetOptions: options });
+
+const cloudVoice = { name: 'Google US English', lang: 'en-US', default: true, localService: false };
+const localVoice = { name: 'Daniel', lang: 'en-GB', default: false, localService: true };
+const missingVoiceMessage = 'No voice for this language is installed on this device';
+
+test('ttsLocalVoicesOnly reads with a voice on the device, never a cloud voice', async ({ page }) => {
+  await mockVoices(page, [cloudVoice, localVoice]);
+  await page.goto('index.html');
+  await page.locator('.acc-toggle-btn').click();
+  await page.locator('.acc-btn[data-key="text-to-speech"]').click();
+  await page.keyboard.press('Escape');
+  await page.locator('.container p').first().click();
+
+  await expect.poll(() => page.evaluate(() => window.__spoken.length)).toBeGreaterThan(1);
+  const voices = await page.evaluate(() => window.__spoken.map((entry) => entry.voice));
+  expect(new Set(voices)).toEqual(new Set(['Daniel']));
+});
+
+test('ttsLocalVoicesOnly ignores a configured voice name that is a cloud voice', async ({ page }) => {
+  await mockVoices(page, [cloudVoice, localVoice], { ttsLocalVoicesOnly: true, ttsNativeVoiceName: cloudVoice.name });
+  await page.goto('index.html');
+  await page.locator('.acc-toggle-btn').click();
+  await page.locator('.acc-btn[data-key="text-to-speech"]').click();
+  await page.keyboard.press('Escape');
+  await page.locator('.container p').first().click();
+
+  await expect.poll(() => page.evaluate(() => window.__spoken.length)).toBeGreaterThan(1);
+  const voices = await page.evaluate(() => window.__spoken.map((entry) => entry.voice));
+  expect(new Set(voices)).toEqual(new Set(['Daniel']));
+});
+
+test('without ttsLocalVoicesOnly a cloud voice still reads when it is the only one', async ({ page }) => {
+  await mockVoices(page, [cloudVoice], {});
+  await page.goto('index.html');
+  await page.locator('.acc-toggle-btn').click();
+  const tile = page.locator('.acc-btn[data-key="text-to-speech"]');
+  await tile.click();
+  await page.keyboard.press('Escape');
+  await page.locator('.container p').first().click();
+
+  await expect.poll(() => page.evaluate(() => window.__spoken.length)).toBeGreaterThan(1);
+  const voices = await page.evaluate(() => window.__spoken.map((entry) => entry.voice));
+  expect(new Set(voices)).toEqual(new Set([cloudVoice.name]));
+  await expect(page.locator('#acc-live-region')).not.toHaveText(missingVoiceMessage);
+});
+
+test('ttsLocalVoicesOnly turns Text to Speech off and says why when the device has no voice', async ({ page }) => {
+  await mockVoices(page, [cloudVoice]);
+  await page.goto('index.html');
+  await page.locator('.acc-toggle-btn').click();
+  const tile = page.locator('.acc-btn[data-key="text-to-speech"]');
+  await tile.click();
+
+  await expect(page.locator('#acc-live-region')).toHaveText(missingVoiceMessage);
+  await expect(tile).not.toHaveClass(/acc-selected/);
+  expect(await page.evaluate(() => window.__spoken)).toEqual([]);
+});
+
+test('ttsLocalVoicesOnly stops at the first read when the voices load after it was turned on', async ({ page }) => {
+  await mockVoices(page, []);
+  await page.goto('index.html');
+  await page.locator('.acc-toggle-btn').click();
+  const tile = page.locator('.acc-btn[data-key="text-to-speech"]');
+  await tile.click();
+  await page.keyboard.press('Escape');
+
+  await page.evaluate((voice) => { window.__voices = [voice]; }, cloudVoice);
+  await page.locator('.container p').first().click();
+
+  await expect(page.locator('#acc-live-region')).toHaveText(missingVoiceMessage);
+  expect(await page.evaluate(() => window.__spoken)).toEqual([]);
+  await page.locator('.acc-toggle-btn').click();
+  await expect(tile).not.toHaveClass(/acc-selected/);
+});
+
+test('ttsLocalVoicesOnly waits for voices that are still loading at the first read', async ({ page }) => {
+  await mockVoices(page, []);
+  await page.goto('index.html');
+  await page.locator('.acc-toggle-btn').click();
+  await page.locator('.acc-btn[data-key="text-to-speech"]').click();
+  await page.keyboard.press('Escape');
+
+  await page.locator('.container p').first().click();
+  await page.evaluate((voices) => window.__loadVoices(voices), [cloudVoice, localVoice]);
+
+  await expect.poll(() => page.evaluate(() => window.__spoken.length)).toBeGreaterThan(0);
+  const voices = await page.evaluate(() => window.__spoken.map((entry) => entry.voice));
+  expect(new Set(voices)).toEqual(new Set(['Daniel']));
+  await expect(page.locator('#acc-live-region')).not.toHaveText(missingVoiceMessage);
+});
+
+test('ttsLocalVoicesOnly says there is no voice when none load at all', async ({ page }) => {
+  await mockVoices(page, []);
+  await page.goto('index.html');
+  await page.locator('.acc-toggle-btn').click();
+  await page.locator('.acc-btn[data-key="text-to-speech"]').click();
+  await page.keyboard.press('Escape');
+
+  await page.locator('.container p').first().click();
+  await expect(page.locator('#acc-live-region')).toHaveText(missingVoiceMessage, { timeout: 5000 });
+  expect(await page.evaluate(() => window.__spoken)).toEqual([]);
+});
+
+const frenchVoice = { name: 'Thomas', lang: 'fr-FR', default: false, localService: true };
+
+test('ttsLocalVoicesOnly does not let a voice name pick a voice in another language', async ({ page }) => {
+  await mockVoices(page, [frenchVoice], { ttsLocalVoicesOnly: true, ttsNativeVoiceName: frenchVoice.name });
+  await page.goto('index.html');
+  await page.locator('.acc-toggle-btn').click();
+  const tile = page.locator('.acc-btn[data-key="text-to-speech"]');
+  await tile.click();
+
+  await expect(page.locator('#acc-live-region')).toHaveText(missingVoiceMessage);
+  await expect(tile).not.toHaveClass(/acc-selected/);
+  expect(await page.evaluate(() => window.__spoken)).toEqual([]);
+});
+
+test('ttsLocalVoicesOnly applies the voice name among voices of the page language', async ({ page }) => {
+  const samantha = { name: 'Samantha', lang: 'en-US', default: true, localService: true };
+  await mockVoices(page, [frenchVoice, samantha, localVoice], { ttsLocalVoicesOnly: true, ttsNativeVoiceName: 'Thomas' });
+  await page.goto('index.html');
+  await page.locator('.acc-toggle-btn').click();
+  await page.locator('.acc-btn[data-key="text-to-speech"]').click();
+  await page.keyboard.press('Escape');
+  await page.locator('.container p').first().click();
+
+  await expect.poll(() => page.evaluate(() => window.__spoken.length)).toBeGreaterThan(0);
+  expect(new Set(await page.evaluate(() => window.__spoken.map((entry) => entry.voice)))).toEqual(new Set(['Samantha']));
+});
+
+test('ttsLocalVoicesOnly accepts a regional variant when choosing by voice name', async ({ page }) => {
+  const samantha = { name: 'Samantha', lang: 'en-US', default: true, localService: true };
+  await mockVoices(page, [samantha, localVoice], { ttsLocalVoicesOnly: true, ttsNativeVoiceName: localVoice.name });
+  await page.goto('index.html');
+  await page.locator('.acc-toggle-btn').click();
+  await page.locator('.acc-btn[data-key="text-to-speech"]').click();
+  await page.keyboard.press('Escape');
+  await page.locator('.container p').first().click();
+
+  await expect.poll(() => page.evaluate(() => window.__spoken.length)).toBeGreaterThan(0);
+  expect(new Set(await page.evaluate(() => window.__spoken.map((entry) => entry.voice)))).toEqual(new Set([localVoice.name]));
+});
+
+test('ttsLocalVoicesOnly finds a Norwegian voice labelled nb-NO', async ({ page }) => {
+  const norwegian = { name: 'Nora', lang: 'nb-NO', default: false, localService: true };
+  await mockVoices(page, [frenchVoice, norwegian], { ttsLocalVoicesOnly: true, lang: 'no', ttsNativeVoiceLang: '', ttsNativeVoiceName: '' });
+  await page.goto('index.html');
+  await page.locator('.acc-toggle-btn').click();
+  await page.locator('.acc-btn[data-key="text-to-speech"]').click();
+  await page.keyboard.press('Escape');
+  await page.locator('.container p').first().click();
+
+  await expect.poll(() => page.evaluate(() => window.__spoken.length)).toBeGreaterThan(0);
+  expect(new Set(await page.evaluate(() => window.__spoken.map((entry) => entry.voice)))).toEqual(new Set(['Nora']));
+});
+
+test('ttsLocalVoicesOnly reads the latest paragraph clicked while voices are loading', async ({ page }) => {
+  await mockVoices(page, []);
+  await page.goto('index.html');
+  await page.locator('.acc-toggle-btn').click();
+  await page.locator('.acc-btn[data-key="text-to-speech"]').click();
+  await page.keyboard.press('Escape');
+
+  const first = page.locator('p.hero-subtitle');
+  const second = page.locator('p.section-sub');
+  await first.click();
+  await second.click();
+  await expect(page.locator('#acc-live-region')).not.toHaveText(missingVoiceMessage);
+  expect(await page.evaluate(() => window.__spoken)).toEqual([]);
+
+  await page.evaluate((voices) => window.__loadVoices(voices), [localVoice]);
+  await expect.poll(() => page.evaluate(() => window.__spoken.length)).toBeGreaterThan(0);
+  const firstText = (await first.innerText()).trim();
+  const secondText = (await second.innerText()).replace(/\s+/g, ' ').trim();
+  const spoken = await page.evaluate(() => window.__spoken.map((entry) => entry.text));
+  for (const text of spoken) {
+    expect(secondText).toContain(text.trim());
+    expect(firstText).not.toContain(text.trim());
+  }
+  await expect(page.locator('#acc-live-region')).not.toHaveText(missingVoiceMessage);
+});
+
+test('ttsLocalVoicesOnly does not read when Text to Speech is turned off while voices are loading', async ({ page }) => {
+  await mockVoices(page, []);
+  await page.goto('index.html');
+  await page.locator('.acc-toggle-btn').click();
+  const tile = page.locator('.acc-btn[data-key="text-to-speech"]');
+  await tile.click();
+  await page.keyboard.press('Escape');
+
+  await page.locator('.container p').first().click();
+  await page.locator('.acc-toggle-btn').click();
+  // The tile steps through normal, slow and fast; the next click turns it off.
+  await tile.click();
+  await tile.click();
+  await tile.click();
+  await expect(tile).not.toHaveClass(/acc-selected/);
+
+  await page.evaluate((voices) => window.__loadVoices(voices), [localVoice]);
+  await page.waitForTimeout(2500);
+  expect(await page.evaluate(() => window.__spoken)).toEqual([]);
+  await expect(page.locator('#acc-live-region')).not.toHaveText(missingVoiceMessage);
+});
+
 test('simplify layout isolates primary content root', async ({ page }) => {
   await page.goto('index.html');
   await page.locator('.acc-toggle-btn').click();
@@ -1881,4 +2118,48 @@ test('high-contrast themes keep the icons, the step dots and the floating button
       return style.backgroundColor === style.borderTopColor;
     }).map((dot) => dot.classList.contains('active'));
   })).toEqual([true]);
+});
+
+// Shadow DOM stops page selectors, not inheritance: inherited properties on
+// <body> flow through the host into the widget unless :host resets them.
+test('inherited text styles on the page body do not reach the widget', async ({ page }) => {
+  await page.goto('index.html');
+  await page.addStyleTag({
+    content: `body {
+      text-transform: uppercase;
+      font-style: italic;
+      text-shadow: 2px 2px 2px red;
+      text-indent: 40px;
+      cursor: crosshair;
+    }`
+  });
+  await page.locator('.acc-toggle-btn').click();
+  await expect(page.locator('.acc-menu')).toBeVisible();
+
+  const seen = await page.evaluate(() => {
+    const root = document.getElementById('acc-widget-host').shadowRoot;
+    const pick = (selector) => {
+      const style = getComputedStyle(root.querySelector(selector));
+      return {
+        textTransform: style.textTransform,
+        fontStyle: style.fontStyle,
+        textShadow: style.textShadow,
+        textIndent: style.textIndent,
+        cursor: style.cursor
+      };
+    };
+    return {
+      title: pick('.acc-menu-title .acc-label'),
+      tile: pick('.acc-btn[data-key="text-scale"]'),
+      launcher: pick('.acc-toggle-btn')
+    };
+  });
+
+  for (const [name, style] of Object.entries(seen)) {
+    expect(style.textTransform, `${name} text-transform`).toBe('none');
+    expect(style.fontStyle, `${name} font-style`).toBe('normal');
+    expect(style.textShadow, `${name} text-shadow`).toBe('none');
+    expect(style.textIndent, `${name} text-indent`).toBe('0px');
+    expect(style.cursor, `${name} cursor`).not.toBe('crosshair');
+  }
 });

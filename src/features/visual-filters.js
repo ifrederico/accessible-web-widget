@@ -616,12 +616,15 @@ export const visualFilterMethods = {
         const newIndex = this.getTtsSpeedLevel(this.retrieveState('text-to-speech')) + 1;
         const speedKey = newIndex < feature.levels ? feature.values[newIndex] : false;
         this.userInitiatedToggleKey = featureKey;
+        let started;
         try {
           this.updateState({ 'text-to-speech': speedKey });
-          this.enableTextToSpeech(speedKey);
+          started = this.enableTextToSpeech(speedKey) !== false;
         } finally {
           this.userInitiatedToggleKey = null;
         }
+        // Refused for want of a local voice: the tile is off and the reason announced.
+        if (speedKey && !started) return;
         this.setLevelTileUI(menu, featureKey, speedKey ? newIndex : -1);
         this.announceFeatureState(button.getAttribute('aria-label'), !!speedKey);
         return;

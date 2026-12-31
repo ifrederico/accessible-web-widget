@@ -12,7 +12,7 @@
   bottom: 0;
   z-index: calc(var(--acc-widget-z-index, 100000) + 10);
   /* The menu's font, when it has been registered; otherwise the device's. */
-  font-family: "AccessibleWeb Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  font-family: var(--acc-font-family, "AccessibleWeb Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif);
   font-size: 15px;
   line-height: 1.5;
   letter-spacing: normal;

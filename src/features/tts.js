@@ -237,7 +237,46 @@ export const ttsMethods = {
     return parts.filter(Boolean);
   },
 
-  buildSpeechQueue(text = '') {
+  /**
+   * Split a paragraph into sentences, each keeping its closing punctuation.
+   * Uses Intl.Segmenter where the browser has it (Firefox only from 125); it
+   * follows the language's rules, so it also ends sentences at CJK full stops
+   * such as `。`. Otherwise splits at whitespace after `.`, `!` or `?`.
+   * No regex lookbehind: Safari before 16.4 cannot parse one.
+   * @param {string} paragraph Text of one paragraph.
+   * @param {string} [languageCode] BCP 47 tag of the speech language.
+   * @returns {string[]} Trimmed, non-empty sentences.
+   */
+  splitIntoSentences(paragraph, languageCode) {
+    const text = String(paragraph || '');
+    if (!text) return [];
+    const Segmenter = typeof Intl !== 'undefined' ? Intl.Segmenter : undefined;
+    if (typeof Segmenter === 'function') {
+      try {
+        const segmenter = new Segmenter(languageCode || undefined, { granularity: 'sentence' });
+        const sentences = Array.from(segmenter.segment(text), (part) => part.segment.trim()).filter(Boolean);
+        if (sentences.length) return sentences;
+      } catch {
+        // An unknown language tag throws a RangeError; use the plain split.
+      }
+    }
+    // The capture group keeps each split's punctuation: [text, mark, text, mark, ..., text].
+    const pieces = text.split(/([.!?])\s+/);
+    const sentences = [];
+    for (let index = 0; index < pieces.length; index += 2) {
+      sentences.push(pieces[index] + (pieces[index + 1] || ''));
+    }
+    return sentences.filter(Boolean);
+  },
+
+  /**
+   * Turn readable text into speech chunks of at most 240 characters,
+   * breaking at paragraph and sentence boundaries where possible.
+   * @param {string} [text] Text to read, paragraphs separated by blank lines.
+   * @param {string} [languageCode] BCP 47 tag of the speech language, for sentence splitting.
+   * @returns {string[]} Up to 300 chunks in reading order.
+   */
+  buildSpeechQueue(text = '', languageCode) {
     const normalized = this.normalizeReadableText(text);
     if (!normalized) return [];
 
@@ -250,7 +289,7 @@ export const ttsMethods = {
     const queue = [];
 
     paragraphs.forEach((paragraph) => {
-      const sentences = paragraph.split(/(?<=[.!?])\s+/).filter(Boolean);
+      const sentences = this.splitIntoSentences(paragraph, languageCode);
       const sentenceList = sentences.length ? sentences : [paragraph];
       let chunk = '';
 
@@ -279,6 +318,7 @@ export const ttsMethods = {
     const synth = window.speechSynthesis;
     const voices = synth.getVoices?.() || [];
     if (!voices.length) return null;
+    if (this.usesLocalVoicesOnly()) return this.resolveLocalSpeechVoice(voices, languageCode);
 
     const preferredVoiceName = String(this.nativeTtsConfig?.preferredVoiceName || '').trim().toLowerCase();
     if (preferredVoiceName) {
@@ -304,6 +344,90 @@ export const ttsMethods = {
     const byPrimary = voices.find((voice) => String(voice.lang || '').toLowerCase().startsWith(primary));
     const defaultVoice = voices.find((voice) => voice.default);
     return localExact || exact || localByPrimary || byPrimary || defaultVoice || voices[0];
+  },
+
+  // With ttsLocalVoicesOnly the language comes first: only local voices that
+  // speak the requested language (any regional variant) are candidates, and
+  // ttsNativeVoiceName only chooses among them. null when none fits.
+  resolveLocalSpeechVoice(voices, languageCode) {
+    const { preferredVoiceName, preferredVoiceLang } = this.nativeTtsConfig;
+    const target = this.parseSpeechLocale(this.normalizeSpeechLanguage(preferredVoiceLang || languageCode));
+    if (!target) return null;
+    const candidates = voices.filter((voice) => (
+      voice.localService && this.parseSpeechLocale(voice.lang)?.language === target.language
+    ));
+
+    const name = preferredVoiceName.toLowerCase();
+    const byName = name && (
+      candidates.find((voice) => voice.name.toLowerCase() === name) ||
+      candidates.find((voice) => voice.name.toLowerCase().includes(name))
+    );
+    const sameRegion = candidates.find((voice) => this.parseSpeechLocale(voice.lang).region === target.region);
+    return byName || sameRegion || candidates[0] || null;
+  },
+
+  // A voice's language tag as { language, region }, or null when it is not
+  // a valid tag. Intl.Locale maps old codes (iw-IL is he, in-ID is id).
+  // Some Android voices write en_US, and Norwegian voices are nb (Bokmål)
+  // where the widget's language is no.
+  parseSpeechLocale(tag) {
+    try {
+      const { language, region } = new Intl.Locale(String(tag).replace(/_/g, '-'));
+      return { language: language === 'nb' ? 'no' : language, region };
+    } catch {
+      return null;
+    }
+  },
+
+  // With ttsLocalVoicesOnly, text is only spoken by a voice on the visitor's
+  // device (SpeechSynthesisVoice.localService). Other voices can send the
+  // text to the browser maker's speech service.
+  usesLocalVoicesOnly() {
+    return this.nativeTtsConfig?.localVoicesOnly === true;
+  },
+
+  // false when the device has no local voice for the language, null while
+  // the browser is still loading its voices.
+  hasLocalVoiceFor(languageCode) {
+    if (!(window.speechSynthesis.getVoices?.() || []).length) return null;
+    return Boolean(this.resolveSpeechVoice(languageCode));
+  },
+
+  turnOffTtsWithoutLocalVoice() {
+    this.stopSpeech();
+    this.stopTtsClickMode();
+    this.updateState({ 'text-to-speech': false });
+    this.setLevelTileUI(this.queryWidget('.acc-menu'), 'text-to-speech', -1);
+    this.announce(this.translate('No voice for this language is installed on this device'));
+  },
+
+  // Browsers load their voices after the first getVoices() call (Chrome takes
+  // a few hundred milliseconds). Wait for them at most 2 seconds, then read
+  // the selection made last: a later click only moves the wait on to its own
+  // session, and stopSpeech() ends the wait without reading.
+  waitForTtsVoices(sessionId) {
+    if (this.ttsVoiceWait) {
+      this.ttsVoiceWait.sessionId = sessionId;
+      return;
+    }
+    const synth = window.speechSynthesis;
+    const wait = { sessionId, timer: null, listener: null };
+    wait.listener = () => {
+      this.clearTtsVoiceWait();
+      if (wait.sessionId !== this.ttsSessionId) return;
+      this.speakNextTtsChunk(wait.sessionId, { voicesWaited: true });
+    };
+    wait.timer = setTimeout(wait.listener, 2000);
+    synth.addEventListener?.('voiceschanged', wait.listener);
+    this.ttsVoiceWait = wait;
+  },
+
+  clearTtsVoiceWait() {
+    const wait = this.ttsVoiceWait;
+    if (!wait) return;
+    clearTimeout(wait.timer);
+    window.speechSynthesis?.removeEventListener?.('voiceschanged', wait.listener);
+    this.ttsVoiceWait = null;
   },
 
   getSpeechTargetFromEvent(event) {
@@ -363,6 +487,11 @@ export const ttsMethods = {
     this.startSpeechPlayback({ restart: true });
   },
 
+  /**
+   * Build the speech queue from the cached text, or from the page's
+   * readable content, in the widget's language.
+   * @returns {boolean} Whether there is anything to read.
+   */
   ensureTtsQueue() {
     const text = this.ttsTextCache || this.getReadableContent();
     if (!text) {
@@ -371,12 +500,12 @@ export const ttsMethods = {
       return false;
     }
     this.ttsTextCache = text;
-    this.ttsQueue = this.buildSpeechQueue(text);
+    this.ttsQueue = this.buildSpeechQueue(text, this.normalizeSpeechLanguage(this.loadConfig().lang || 'en'));
     this.ttsQueueIndex = 0;
     return this.ttsQueue.length > 0;
   },
 
-  speakNextTtsChunk(sessionId) {
+  speakNextTtsChunk(sessionId, { voicesWaited = false } = {}) {
     if (!this.supportsSpeechSynthesis()) return;
     if (sessionId !== this.ttsSessionId) return;
 
@@ -398,6 +527,14 @@ export const ttsMethods = {
     utterance.lang = this.normalizeSpeechLanguage(this.loadConfig().lang || 'en');
     if (!this.ttsVoice || this.ttsVoice.lang?.toLowerCase() !== utterance.lang.toLowerCase()) {
       this.ttsVoice = this.resolveSpeechVoice(utterance.lang);
+    }
+    if (!this.ttsVoice && this.usesLocalVoicesOnly()) {
+      if (this.hasLocalVoiceFor(utterance.lang) === null && !voicesWaited) {
+        this.waitForTtsVoices(sessionId);
+        return;
+      }
+      this.turnOffTtsWithoutLocalVoice();
+      return;
     }
     if (this.ttsVoice) {
       utterance.voice = this.ttsVoice;
@@ -466,6 +603,7 @@ export const ttsMethods = {
   stopSpeech() {
     const synth = this.supportsSpeechSynthesis() ? window.speechSynthesis : null;
     this.ttsSessionId += 1;
+    this.clearTtsVoiceWait();
     if (synth && (synth.speaking || synth.paused)) {
       synth.cancel();
     }
@@ -491,9 +629,16 @@ export const ttsMethods = {
       synth.getVoices();
     }
 
+    const lang = this.normalizeSpeechLanguage(this.loadConfig().lang || 'en');
+    if (this.usesLocalVoicesOnly() && this.hasLocalVoiceFor(lang) === false) {
+      this.turnOffTtsWithoutLocalVoice();
+      return false;
+    }
+
     this.startTtsClickMode();
     this.ttsStatus = 'idle';
     if (isUserToggle) this.announceTtsState(true);
+    return true;
   },
 
   announceTtsState(active) {
@@ -508,6 +653,7 @@ export const ttsMethods = {
     const lang = this.normalizeSpeechLanguage(this.loadConfig().lang || 'en');
     utterance.lang = lang;
     const voice = this.resolveSpeechVoice(lang);
+    if (!voice && this.usesLocalVoicesOnly()) return;
     if (voice) {
       utterance.voice = voice;
     }

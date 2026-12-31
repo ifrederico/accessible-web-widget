@@ -6,6 +6,7 @@ export const WIDGET_THEME = {
       backgroundColor: '#f3f5f8',
       textColor: '#222222',
       textColorInverted: '#ffffff',
+      fontFamily: '',                 // empty: Inter, or the system font with menuFont: "system"
       
       // UI elements
       buttonSize: '48px',

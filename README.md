@@ -32,7 +32,7 @@ It initializes on page load. No config needed.
 For production, pin a specific version — `@latest` ships new releases to your site without review:
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/ifrederico/accessible-web-widget@1.8.1/dist/accessible-web-widget.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/ifrederico/accessible-web-widget@1.8.2/dist/accessible-web-widget.min.js"></script>
 ```
 
 Also on npm for bundler setups:
@@ -133,10 +133,13 @@ TTS uses native browser voices. When enabled, visitors click any text block to h
     ttsNativeVoiceName: "Samantha",  // best-effort match
     ttsNativeVoiceLang: "en-US",
     ttsRate: 1.0,                    // 0.5 – 2.0, the normal speed; slow and fast scale from it
-    ttsPitch: 1.0                    // 0 – 2.0
+    ttsPitch: 1.0,                   // 0 – 2.0
+    ttsLocalVoicesOnly: false        // true: only voices on the visitor's device, see below
   };
 </script>
 ```
+
+Some browser voices are not on the visitor's device: Chrome's Google voices and Edge's Online voices send the text to a speech service to be read. To avoid them, set `ttsLocalVoicesOnly: true`. The widget then reads only with voices the browser reports as installed on the device, and when there is none for the language it turns Text to Speech off and says so. It relies on the browser's report: on Android, for example, the system's speech engine decides where text is spoken.
 
 ### Font size
 
